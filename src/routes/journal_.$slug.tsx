@@ -41,11 +41,11 @@ export const Route = createFileRoute("/journal_/$slug")({
     };
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return { meta: [{ title: "Entry — Field of Possibility" }] };
+    if (!loaderData) return { meta: [{ title: "Entry — Eureka Khong" }] };
     const p = loaderData.post;
     return {
       meta: [
-        { title: `${p.title} — Field of Possibility` },
+        { title: `${p.title} — Eureka Khong` },
         { name: "description", content: p.excerpt },
         { property: "og:title", content: p.title },
         { property: "og:description", content: p.excerpt },

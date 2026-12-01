@@ -1,3 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -11,7 +16,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 
   /* Existing fonts. No changes. */
-  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-display: "EB Garamond", Georgia, serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -54,20 +59,23 @@
 :root {
   --radius: 0.25rem;
 
-  /* Eureka Khong palette */
-  --paper: #DDE0DF;
-  --ink: #303030;
-  --ink-soft: rgba(48, 48, 48, 0.7);
-  --ink-mute: rgba(48, 48, 48, 0.45);
-  --rule: rgba(48, 48, 48, 0.12);
-  --accent: #C84A2F;;
+  /* Core Eureka Khong palette */
+  --paper: #F7F2EC;
+  --ink: #292428;
+  --ink-soft: rgba(41, 36, 40, 0.7);
+  --ink-mute: rgba(41, 36, 40, 0.45);
+  --rule: rgba(41, 36, 40, 0.12);
 
-  /* Homepage palette */
+  /* Brand colour */
+  --black-cherry: #70283F;
+  --accent: var(--black-cherry);
+
+  /* Homepage palette (retained for compatibility) */
   --home-ash: #DDE0DF;
   --home-ash-soft: #F0F1F0;
   --home-blue: #A5C0CC;
-  --home-orange: #C84A2F;
-  --home-ink: #303030;
+  --home-orange: var(--black-cherry);
+  --home-ink: #292428;
 
   /* Semantic colour mapping */
   --background: var(--paper);
@@ -76,7 +84,7 @@
   --card-foreground: var(--ink);
   --popover: var(--paper);
   --popover-foreground: var(--ink);
-  --primary: var(--ink);
+  --primary: var(--black-cherry);
   --primary-foreground: var(--paper);
   --secondary: var(--home-blue);
   --secondary-foreground: var(--ink);
@@ -87,7 +95,7 @@
   --destructive-foreground: var(--paper);
   --border: var(--rule);
   --input: var(--rule);
-  --ring: var(--accent);
+  --ring: var(--black-cherry);
 }
 
 @layer base {

@@ -22,13 +22,13 @@ export const Route = createFileRoute("/topics/$slug")({
     return { topic, items, others: all.filter((t) => t.slug !== topic.slug) };
   },
   head: ({ loaderData }) => {
-    if (!loaderData) return { meta: [{ title: "Topic — Field of Possibility" }] };
+    if (!loaderData) return { meta: [{ title: "Topic — Eureka Khong" }] };
     const t = loaderData.topic;
     return {
       meta: [
-        { title: `${t.name} — Topics — Field of Possibility` },
+        { title: `${t.name} — Topics — Eureka Khong` },
         { name: "description", content: t.description },
-        { property: "og:title", content: `${t.name} — Field of Possibility` },
+        { property: "og:title", content: `${t.name} — Eureka Khong` },
         { property: "og:description", content: t.description },
         { property: "og:image", content: t.cover },
       ],

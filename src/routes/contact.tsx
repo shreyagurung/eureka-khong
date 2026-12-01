@@ -6,9 +6,9 @@ import { SiteFooter } from "@/components/site/Footer";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contact — Field of Possibility" },
+      { title: "Contact — Eureka Khong" },
       { name: "description", content: "Get in touch with the studio. Commissions, journeys, and reader responses." },
-      { property: "og:title", content: "Contact — Field of Possibility" },
+      { property: "og:title", content: "Contact — Eureka Khong" },
       { property: "og:description", content: "Get in touch with the studio." },
     ],
   }),

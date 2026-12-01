@@ -11,9 +11,9 @@ export const Route = createFileRoute("/topics/")({
   },
   head: () => ({
     meta: [
-      { title: "Topics — Field of Possibility" },
+      { title: "Topics — Eureka Khong" },
       { name: "description", content: "Thematic threads running through the archive." },
-      { property: "og:title", content: "Topics — Field of Possibility" },
+      { property: "og:title", content: "Topics — Eureka Khong" },
       { property: "og:description", content: "Thematic threads running through the archive." },
     ],
   }),

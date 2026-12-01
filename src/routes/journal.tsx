@@ -23,9 +23,9 @@ export const Route = createFileRoute("/journal")({
   },
   head: () => ({
     meta: [
-      { title: "Journal — Field of Possibility" },
+      { title: "Journal — Eureka Khong" },
       { name: "description", content: "Every entry in the journal. Filter by topic, format, place, tag, or year." },
-      { property: "og:title", content: "Journal — Field of Possibility" },
+      { property: "og:title", content: "Journal — Eureka Khong" },
       { property: "og:description", content: "Every entry in the journal." },
     ],
   }),

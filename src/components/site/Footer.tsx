@@ -2,45 +2,71 @@ import { Link } from "@tanstack/react-router";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-rule px-6 py-16 mt-24">
-      <div className="max-w-7xl mx-auto grid gap-12 md:grid-cols-[2fr_1fr_1fr_1fr]">
-        <div className="space-y-3">
-          <div className="font-display text-2xl italic">Field of Possibility</div>
-          <p className="text-xs font-mono text-ink-mute max-w-[260px] leading-relaxed">
-            A catalog of moments — long-form reflections, archival photography,
-            and rhythmic media. Established 2021.
-          </p>
+    <footer className="border-t border-rule px-6 py-10 md:py-12">
+      <div className="mx-auto w-full max-w-6xl">
+
+        {/* MAIN FOOTER */}
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-start">
+
+          {/* IDENTITY */}
+          <div className="md:col-span-5">
+            <Link
+              to="/"
+              className="font-home-display text-xl italic text-accent"
+            >
+              Eureka Khong
+            </Link>
+
+            <p className="mt-3 max-w-[280px] text-sm leading-relaxed text-ink-soft">
+              A practice of research, design and reflection rooted in place,
+              community and more-than-human worlds.
+            </p>
+          </div>
+
+          {/* NAVIGATION */}
+          <nav
+            aria-label="Footer navigation"
+            className="md:col-span-7 md:flex md:justify-center"
+          >
+            <div className="grid grid-cols-2 gap-x-12 gap-y-4 text-sm md:flex md:flex-wrap md:items-start md:gap-x-10">
+              <Link
+                to="/about"
+                className="transition-colors hover:text-accent"
+              >
+                About
+              </Link>
+
+              <Link
+                to="/journal"
+                className="transition-colors hover:text-accent"
+              >
+                Blog
+              </Link>
+
+              <Link
+                to="/visuals"
+                className="transition-colors hover:text-accent"
+              >
+                Assets
+              </Link>
+
+              <Link
+                to="/contact"
+                className="transition-colors hover:text-accent"
+              >
+                Contact
+              </Link>
+            </div>
+          </nav>
         </div>
-        <FooterCol title="Browse">
-          <Link to="/journal" className="hover:text-accent">All entries</Link>
-          <Link to="/visuals" className="hover:text-accent">Visual archive</Link>
-          <Link to="/topics" className="hover:text-accent">Topics</Link>
-        </FooterCol>
-        <FooterCol title="Studio">
-          <Link to="/about" className="hover:text-accent">About</Link>
-          <Link to="/contact" className="hover:text-accent">Contact</Link>
-        </FooterCol>
-        <FooterCol title="Connect">
-          <a href="#" className="hover:text-accent">Newsletter</a>
-          <a href="#" className="hover:text-accent">Instagram</a>
-          <a href="#" className="hover:text-accent">RSS</a>
-        </FooterCol>
-      </div>
-      <div className="max-w-7xl mx-auto mt-16 pt-6 border-t border-rule flex justify-between items-center text-[10px] font-mono uppercase tracking-widest text-ink-mute">
-        <span>© 2026 Field of Possibility</span>
-        <span>Curated observations</span>
+
+        {/* BOTTOM LINE */}
+        <div className="mt-10 flex flex-col gap-3 border-t border-rule pt-5 font-home-display text-[9px] uppercase tracking-[0.15em] text-ink-mute sm:flex-row sm:items-center sm:justify-between">
+          <span>© 2026 Eureka Khong</span>
+          <span>Curated observations</span>
+        </div>
+
       </div>
     </footer>
-  );
-}
-
-function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <span className="text-[10px] font-mono uppercase tracking-widest text-ink-mute">
-        {title}
-      </span>
-      <div className="flex flex-col gap-2 text-sm">{children}</div>
-    </div>
   );
 }
