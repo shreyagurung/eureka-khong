@@ -35,20 +35,39 @@ export const Route = createFileRoute("/topics/$slug")({
     };
   },
   notFoundComponent: () => (
-    <div className="min-h-screen grid place-items-center text-center px-6">
-      <div>
-        <h1 className="font-display text-4xl italic mb-4">No such topic.</h1>
-        <Link to="/topics" className="text-[11px] font-mono uppercase tracking-widest border border-ink px-4 py-2 hover:bg-ink hover:text-paper">All topics</Link>
+    <div className="grid min-h-screen place-items-center bg-paper px-6 text-center text-ink">
+      <div className="max-w-md rounded-[2rem] bg-[#EFE9DF]/85 p-10">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+          Space not found
+        </div>
+        <h1 className="mt-4 font-display text-3xl italic">No such space.</h1>
+        <Link
+          to="/topics"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#C2592B] px-6 py-2.5 font-sans text-xs font-medium uppercase tracking-wider text-paper transition-transform hover:-translate-y-0.5"
+        >
+          ← All spaces
+        </Link>
       </div>
     </div>
   ),
   errorComponent: ({ error }) => (
-    <div className="min-h-screen grid place-items-center text-center px-6">
-      <p className="font-mono text-sm">{error.message}</p>
+    <div className="grid min-h-screen place-items-center bg-paper px-6 text-center text-ink">
+      <div className="max-w-md rounded-[2rem] bg-[#EFE9DF]/85 p-10">
+        <p className="font-mono text-sm text-ink-soft">{error.message}</p>
+      </div>
     </div>
   ),
   component: TopicPage,
 });
+
+const DOT_COLORS = [
+  "bg-[#C2592B]",
+  "bg-[#3D7A5A]",
+  "bg-[#D49B27]",
+  "bg-[#3B6E8C]",
+  "bg-[#A64253]",
+];
 
 function TopicPage() {
   const { topic, items, others } = Route.useLoaderData() as {
@@ -58,55 +77,100 @@ function TopicPage() {
   };
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper font-home-body text-ink selection:bg-[#D49B27]/30">
       <SiteNav />
 
-      <header className="max-w-7xl mx-auto px-6 pt-12 md:pt-16">
-        <div className="grid md:grid-cols-12 gap-8 items-end mb-8">
-          <div className="md:col-span-7">
-            <div className="text-[12px] font-mono uppercase tracking-widest text-accent mb-4">[ TOPIC ]</div>
-            <h1 className="font-display text-5xl md:text-7xl leading-[0.95]">
-              <i>{topic.name}</i>
-            </h1>
+      {/* HERO HEADER (Photo-free, aligned with Spaces in my mind) */}
+      <header className="mx-auto max-w-7xl px-6 pb-12 pt-10 md:pb-16 md:pt-14">
+        <div className="rounded-[2.25rem] bg-[#EFE9DF]/80 p-7 sm:p-10 md:p-14">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-3xl animate-reveal">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  to="/topics"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#D49B27]/20 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#7A5408] transition-colors hover:bg-[#D49B27]/35"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
+                  <span>← Spaces in my mind</span>
+                </Link>
+              </div>
+
+              <h1 className="mt-5 font-display text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">
+                <span className="font-normal italic text-[#C2592B]">
+                  {topic.name}
+                </span>
+              </h1>
+
+              {topic.description && (
+                <p className="mt-5 max-w-2xl font-display text-xl italic leading-relaxed text-ink/85 md:text-2xl">
+                  {topic.description}
+                </p>
+              )}
+            </div>
+
+            <div className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-paper px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-[#3D7A5A]" />
+              <span>
+                {items.length} {items.length === 1 ? "entry" : "entries"} on
+                file
+              </span>
+            </div>
           </div>
-          <div className="md:col-span-5 md:text-right">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-ink-mute">
-              {items.length} entries on file
-            </span>
-          </div>
-        </div>
-        <div className="aspect-[16/7] bg-secondary overflow-hidden ring-1 ring-rule">
-          <img src={topic.cover} alt={topic.name} className="w-full h-full object-cover" />
-        </div>
-        <div className="max-w-3xl mt-10 mb-16">
-          <p className="font-display text-2xl md:text-3xl italic leading-[1.3] text-ink/85">
-            {topic.description}
-          </p>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 mb-24">
-        <div className="border-b border-rule pb-4 mb-8">
-          <h2 className="font-display text-2xl">Entries in this thread</h2>
+      {/* ENTRIES + ADJACENT SPACES */}
+      <main className="mx-auto max-w-7xl px-6 pb-20 md:pb-28">
+        <div className="mb-8 flex items-center gap-3 px-1">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#C2592B]" />
+          <h2 className="font-display text-2xl text-ink md:text-3xl">
+            Entries in this space
+          </h2>
         </div>
+
         {items.length === 0 ? (
-          <p className="text-ink-mute font-mono text-sm py-12">No entries yet under this topic.</p>
+          <div className="rounded-3xl bg-ink/[0.03] px-6 py-16 text-center">
+            <p className="font-display text-xl italic text-ink-soft">
+              No entries yet under this space.
+            </p>
+          </div>
         ) : (
-          <div className="grid md:grid-cols-3 gap-8 md:gap-10">
-            {items.map((p) => <PostCardSmall key={p.slug} post={p} />)}
+          <div className="grid gap-8 md:grid-cols-3 md:gap-10">
+            {items.map((p) => (
+              <PostCardSmall key={p.slug} post={p} />
+            ))}
           </div>
         )}
 
-        <section className="mt-24 pt-12 border-t border-rule">
-          <h3 className="font-display text-xl mb-6">Adjacent threads</h3>
-          <div className="flex flex-wrap gap-3">
-            {others.map((t) => (
-              <Link key={t.slug} to="/topics/$slug" params={{ slug: t.slug }} className="px-4 py-1.5 text-[11px] font-mono uppercase tracking-widest border border-rule hover:border-ink hover:text-accent transition-colors">
-                {t.name}
-              </Link>
-            ))}
-          </div>
-        </section>
+        {/* ADJACENT SPACES */}
+        {others.length > 0 && (
+          <section className="mt-20 rounded-[2rem] bg-ink/[0.035] p-7 sm:p-10">
+            <div className="mb-5 flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[#D49B27]" />
+              <h3 className="font-display text-xl text-ink md:text-2xl">
+                Other spaces in my mind
+              </h3>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              {others.map((t, idx) => (
+                <Link
+                  key={t.slug}
+                  to="/topics/$slug"
+                  params={{ slug: t.slug }}
+                  className="group inline-flex items-center gap-2.5 rounded-full bg-paper px-5 py-2.5 font-display text-base text-ink shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#C2592B] hover:text-paper"
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      DOT_COLORS[idx % DOT_COLORS.length]
+                    } group-hover:bg-paper`}
+                  />
+                  <span>{t.name}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       <SiteFooter />

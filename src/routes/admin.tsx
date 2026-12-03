@@ -52,8 +52,11 @@ function AdminLayout() {
 
   if (auth.status === "loading") {
     return (
-      <div className="min-h-screen grid place-items-center font-mono text-[11px] uppercase tracking-widest text-ink-mute">
-        Authenticating…
+      <div className="grid min-h-screen place-items-center bg-paper font-home-body text-ink">
+        <div className="inline-flex items-center gap-2.5 rounded-full bg-[#EFE9DF] px-5 py-2.5 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#D49B27]" />
+          <span>Authenticating…</span>
+        </div>
       </div>
     );
   }
@@ -64,16 +67,33 @@ function AdminLayout() {
 
   if (!auth.isAdmin) {
     return (
-      <div className="min-h-screen grid place-items-center px-6 text-center">
-        <div className="max-w-md space-y-4">
-          <div className="font-mono text-[11px] uppercase tracking-widest text-accent">Access denied</div>
-          <h1 className="font-display text-3xl italic">This account is not an editor.</h1>
-          <p className="text-sm text-ink-soft">
-            Ask an existing admin to grant the <code>admin</code> role to <strong>{auth.email}</strong> in the <code>user_roles</code> table.
+      <div className="grid min-h-screen place-items-center bg-paper px-6 text-center font-home-body text-ink">
+        <div className="max-w-md space-y-5 rounded-[2rem] bg-[#EFE9DF]/85 p-8 sm:p-10">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+            <span>Access denied</span>
+          </div>
+
+          <h1 className="font-display text-3xl italic text-ink">
+            This account is not an editor.
+          </h1>
+
+          <p className="text-sm font-light leading-relaxed text-ink-soft">
+            Ask an existing admin to grant the{" "}
+            <code className="rounded-md bg-paper px-1.5 py-0.5 text-xs">
+              admin
+            </code>{" "}
+            role to <strong className="font-medium text-ink">{auth.email}</strong>{" "}
+            in the{" "}
+            <code className="rounded-md bg-paper px-1.5 py-0.5 text-xs">
+              user_roles
+            </code>{" "}
+            table.
           </p>
+
           <button
             onClick={() => supabase.auth.signOut()}
-            className="text-[11px] font-mono uppercase tracking-widest border border-ink px-4 py-2 hover:bg-ink hover:text-paper"
+            className="rounded-full bg-[#C2592B] px-6 py-2.5 font-mono text-[11px] uppercase tracking-widest text-paper shadow-2xs transition-transform hover:-translate-y-0.5"
           >
             Sign out
           </button>
@@ -83,28 +103,60 @@ function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-paper">
-      <header className="sticky top-0 z-40 border-b border-rule bg-paper/90 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link to="/admin" className="font-display text-xl italic shrink-0">CMS</Link>
-            <nav className="flex gap-5 text-[10px] font-mono uppercase tracking-widest text-ink-soft">
-              <Link to="/admin" activeOptions={{ exact: true }} activeProps={{ className: "text-accent" }} className="hover:text-accent">Posts</Link>
-              <Link to="/" className="hover:text-accent">View site →</Link>
+    <div className="min-h-screen bg-paper font-home-body text-ink selection:bg-[#D49B27]/30">
+      <header className="sticky top-0 z-40 bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+            <Link
+              to="/admin"
+              className="group inline-flex shrink-0 items-center gap-2 font-display text-xl font-semibold italic text-ink transition-colors hover:text-[#C2592B]"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#C2592B] transition-transform duration-300 group-hover:scale-125" />
+              <span>Eureka CMS</span>
+            </Link>
+
+            <nav className="flex items-center gap-1 rounded-full bg-ink/[0.045] p-1">
+              <Link
+                to="/admin"
+                activeOptions={{ exact: true }}
+                activeProps={{
+                  className:
+                    "rounded-full bg-paper px-3.5 py-1 font-sans text-xs font-medium text-[#C2592B] shadow-2xs",
+                }}
+                className="rounded-full px-3.5 py-1 font-sans text-xs font-medium text-ink-soft transition-colors hover:text-ink"
+              >
+                Dashboard
+              </Link>
+
+              <Link
+                to="/"
+                className="rounded-full px-3.5 py-1 font-sans text-xs font-medium text-ink-soft transition-colors hover:bg-paper/70 hover:text-ink"
+              >
+                View site →
+              </Link>
             </nav>
           </div>
-          <div className="flex items-center gap-3 text-[10px] font-mono text-ink-mute">
-            <span className="hidden sm:inline">{auth.email}</span>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="hidden items-center gap-2 rounded-full bg-[#3D7A5A]/12 px-3.5 py-1.5 font-mono text-[10px] text-[#26543C] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
+              <span>{auth.email}</span>
+            </span>
+
             <button
-              onClick={async () => { await supabase.auth.signOut(); router.invalidate(); }}
-              className="uppercase tracking-widest border border-rule px-3 py-1.5 hover:bg-ink hover:text-paper"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                router.invalidate();
+              }}
+              className="rounded-full bg-ink/[0.06] px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink transition-colors hover:bg-[#C2592B] hover:text-paper"
             >
               Sign out
             </button>
           </div>
         </div>
       </header>
-      <main className="max-w-7xl mx-auto px-6 py-10">
+
+      <main className="mx-auto max-w-7xl px-6 pb-16 pt-6">
         <Outlet />
       </main>
     </div>
@@ -131,7 +183,10 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
         });
         if (error) throw error;
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (error) throw error;
       }
       onSignedIn();
@@ -143,29 +198,80 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <div className="min-h-screen grid place-items-center px-6 bg-paper">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-5">
+    <div className="grid min-h-screen place-items-center bg-paper px-6 font-home-body text-ink selection:bg-[#D49B27]/30">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-md space-y-5 rounded-[2.25rem] bg-[#EFE9DF]/85 p-8 shadow-sm sm:p-10"
+      >
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-widest text-accent mb-2">[ CMS · {mode === "signin" ? "Sign in" : "Create account"} ]</div>
-          <h1 className="font-display text-3xl italic">Editor access</h1>
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+            <span>CMS · {mode === "signin" ? "Sign in" : "Create account"}</span>
+          </span>
+
+          <h1 className="mt-4 font-display text-3xl text-ink sm:text-4xl">
+            Editor{" "}
+            <span className="font-normal italic text-[#C2592B]">access.</span>
+          </h1>
         </div>
-        {err && <p className="text-[12px] font-mono text-red-700">{err}</p>}
-        <label className="block">
-          <span className="block text-[10px] font-mono uppercase tracking-widest text-ink-mute mb-1">Email</span>
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full border border-rule bg-transparent px-3 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+
+        {err && (
+          <p className="rounded-2xl bg-red-50 px-4 py-2.5 font-mono text-xs text-red-700">
+            {err}
+          </p>
+        )}
+
+        <label className="block space-y-1.5">
+          <span className="block pl-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            Email
+          </span>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-2xl bg-paper px-4 py-3 font-sans text-sm text-ink shadow-2xs placeholder:text-ink-mute focus:outline-none focus:ring-2 focus:ring-[#C2592B]/40"
+          />
         </label>
-        <label className="block">
-          <span className="block text-[10px] font-mono uppercase tracking-widest text-ink-mute mb-1">Password</span>
-          <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full border border-rule bg-transparent px-3 py-2 text-sm font-mono focus:outline-none focus:border-accent" />
+
+        <label className="block space-y-1.5">
+          <span className="block pl-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            Password
+          </span>
+          <input
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full rounded-2xl bg-paper px-4 py-3 font-sans text-sm text-ink shadow-2xs placeholder:text-ink-mute focus:outline-none focus:ring-2 focus:ring-[#C2592B]/40"
+          />
         </label>
-        <button disabled={busy} type="submit" className="w-full bg-ink text-paper text-[11px] font-mono uppercase tracking-widest py-2.5 hover:bg-accent transition-colors disabled:opacity-50">
-          {busy ? "…" : mode === "signin" ? "Sign in" : "Create account"}
+
+        <button
+          disabled={busy}
+          type="submit"
+          className="w-full rounded-full bg-[#C2592B] py-3 font-sans text-xs font-medium uppercase tracking-wider text-paper shadow-2xs transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+        >
+          {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
         </button>
-        <button type="button" onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="w-full text-[10px] font-mono uppercase tracking-widest text-ink-mute hover:text-accent">
-          {mode === "signin" ? "Need an account? Sign up" : "Have an account? Sign in"}
+
+        <button
+          type="button"
+          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+          className="w-full rounded-full bg-paper/70 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft transition-colors hover:bg-paper hover:text-[#C2592B]"
+        >
+          {mode === "signin"
+            ? "Need an account? Sign up"
+            : "Have an account? Sign in"}
         </button>
-        <p className="text-[10px] font-mono text-ink-mute leading-relaxed">
-          After signing up, an existing admin must grant your account the <code>admin</code> role in Supabase before you can edit content.
+
+        <p className="px-1 font-mono text-[10px] leading-relaxed text-ink-mute">
+          After signing up, an existing admin must grant your account the{" "}
+          <code className="rounded bg-paper px-1 py-0.5">admin</code> role in
+          Supabase before you can edit content.
         </p>
       </form>
     </div>

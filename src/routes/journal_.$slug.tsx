@@ -56,19 +56,31 @@ export const Route = createFileRoute("/journal_/$slug")({
     };
   },
   notFoundComponent: () => (
-    <div className="min-h-screen grid place-items-center px-6 text-center">
-      <div>
-        <div className="font-mono text-[11px] uppercase tracking-widest text-ink-mute mb-2">Entry not found</div>
-        <h1 className="font-display text-4xl italic mb-6">No record matches that slug.</h1>
-        <Link to="/journal" className="text-[11px] font-mono uppercase tracking-widest border border-ink px-4 py-2 hover:bg-ink hover:text-paper">Return to index</Link>
+    <div className="grid min-h-screen place-items-center bg-paper px-6 text-center text-ink">
+      <div className="max-w-md rounded-[2rem] bg-[#EFE9DF]/85 p-10">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+          Entry not found
+        </div>
+        <h1 className="mt-4 font-display text-3xl italic">
+          No record matches that slug.
+        </h1>
+        <Link
+          to="/journal"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#C2592B] px-6 py-2.5 font-sans text-xs font-medium uppercase tracking-wider text-paper transition-transform hover:-translate-y-0.5"
+        >
+          ← Return to index
+        </Link>
       </div>
     </div>
   ),
   errorComponent: ({ error }) => (
-    <div className="min-h-screen grid place-items-center px-6 text-center">
-      <div>
-        <h1 className="font-display text-3xl italic mb-4">This entry didn't open.</h1>
-        <p className="text-sm font-mono text-ink-mute">{error.message}</p>
+    <div className="grid min-h-screen place-items-center bg-paper px-6 text-center text-ink">
+      <div className="max-w-md rounded-[2rem] bg-[#EFE9DF]/85 p-10">
+        <h1 className="font-display text-3xl italic">
+          This entry didn't open.
+        </h1>
+        <p className="mt-3 font-mono text-xs text-ink-soft">{error.message}</p>
       </div>
     </div>
   ),
@@ -85,78 +97,180 @@ function PostPage() {
   };
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper font-home-body text-ink selection:bg-[#D49B27]/30">
       <SiteNav />
 
-      <header className="max-w-7xl mx-auto px-6 pt-12 md:pt-16">
-        <div className="grid md:grid-cols-12 gap-8 items-end mb-8">
-          <div className="md:col-span-7">
-            <div className="text-[11px] font-mono uppercase tracking-widest text-accent mb-4">
-              [ {post.format} · {post.place} ]
+      {/* HEADER */}
+      <header className="mx-auto max-w-7xl px-6 pt-10 md:pt-14">
+        <div className="rounded-[2.25rem] bg-[#EFE9DF]/80 p-6 sm:p-10 md:p-14">
+          <div className="grid items-end gap-8 md:grid-cols-12">
+            <div className="md:col-span-8">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+                  {post.format} · {post.place}
+                </span>
+
+                {mainTopic && (
+                  <Link
+                    to="/topics/$slug"
+                    params={{ slug: mainTopic.slug }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#3D7A5A]/12 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#26543C] transition-colors hover:bg-[#3D7A5A]/22"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
+                    <span>{mainTopic.name}</span>
+                  </Link>
+                )}
+              </div>
+
+              <h1 className="mt-5 text-balance font-display text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">
+                {post.title}
+              </h1>
             </div>
-            <h1 className="font-display text-4xl md:text-6xl leading-[0.95] text-balance">{post.title}</h1>
+
+            <div className="flex flex-wrap gap-2 md:col-span-4 md:flex-col md:items-end md:text-right">
+              <span className="rounded-full bg-paper px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft shadow-2xs">
+                {new Date(post.date).toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </span>
+
+              <span className="rounded-full bg-paper/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-mute">
+                {post.readingTime} min read
+              </span>
+            </div>
           </div>
-          <div className="md:col-span-5 space-y-2 md:text-right">
-            <div className="text-[11px] font-mono uppercase tracking-widest text-ink-mute">
-              {new Date(post.date).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}
+
+          {/* COVER IMAGE */}
+          {post.cover?.src && (
+            <div className="mt-8">
+              <div className="aspect-[16/9] overflow-hidden rounded-3xl bg-[#E8E2D5] shadow-sm">
+                <img
+                  src={post.cover.src}
+                  alt={post.cover.alt}
+                  onError={(e) => {
+                    const wrapper = e.currentTarget.parentElement;
+                    if (wrapper) wrapper.style.display = "none";
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+
+              {post.cover.caption && (
+                <p className="mt-3 px-2 font-mono text-[11px] italic tracking-wide text-ink-soft">
+                  {post.cover.caption}
+                </p>
+              )}
             </div>
-            <div className="text-[11px] font-mono uppercase tracking-widest text-ink-mute">
-              {post.readingTime} min read · REF {post.slug.slice(0, 8).toUpperCase()}
+          )}
+
+          {/* EXCERPT */}
+          {post.excerpt && (
+            <div className="mt-8 max-w-3xl">
+              <p className="font-display text-2xl italic leading-[1.35] text-ink/85 md:text-3xl">
+                {post.excerpt}
+              </p>
             </div>
-            {mainTopic && (
-              <Link to="/topics/$slug" params={{ slug: mainTopic.slug }} className="inline-block text-[11px] font-mono uppercase tracking-widest text-accent hover:underline">
-                Filed under {mainTopic.name}
-              </Link>
-            )}
-          </div>
-        </div>
-        <div className="aspect-[16/9] bg-secondary overflow-hidden ring-1 ring-rule">
-          <img src={post.cover.src} alt={post.cover.alt} className="w-full h-full object-cover" />
-        </div>
-        {post.cover.caption && (
-          <p className="mt-3 text-[11px] font-mono uppercase tracking-widest text-ink-mute italic">{post.cover.caption}</p>
-        )}
-        <div className="mt-8 max-w-3xl">
-          <p className="font-display text-2xl md:text-3xl italic leading-[1.3] text-ink/85">{post.excerpt}</p>
+          )}
         </div>
       </header>
 
-      <article className="px-6 py-16 md:py-24">
+      {/* ARTICLE BODY */}
+      <article className="px-6 py-14 md:py-20">
         <BlockRenderer blocks={post.body} />
       </article>
 
-      <section className="max-w-3xl mx-auto px-6 mb-16">
-        <div className="border-t border-b border-rule py-6 flex flex-wrap gap-4 items-center">
-          <span className="text-[10px] font-mono uppercase tracking-widest text-ink-mute">Tagged</span>
-          {post.tags.map((t) => (
-            <span key={t} className="text-[11px] font-mono text-ink-soft">#{t}</span>
-          ))}
-        </div>
-      </section>
+      {/* TAG PILLS */}
+      {post.tags.length > 0 && (
+        <section className="mx-auto mb-14 max-w-3xl px-6">
+          <div className="flex flex-wrap items-center gap-2.5 rounded-3xl bg-ink/[0.035] px-6 py-5">
+            <span className="mr-1 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-ink-mute">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
+              <span>Tagged</span>
+            </span>
 
-      <nav className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-8 mb-24 border-t border-rule pt-8">
-        {prev ? (
-          <Link to="/journal/$slug" params={{ slug: prev.slug }} className="group block">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-ink-mute mb-2">← Previous entry</div>
-            <div className="font-display text-2xl group-hover:italic group-hover:text-accent transition-all">{prev.title}</div>
-          </Link>
-        ) : <div />}
-        {next ? (
-          <Link to="/journal/$slug" params={{ slug: next.slug }} className="group block md:text-right">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-ink-mute mb-2">Next entry →</div>
-            <div className="font-display text-2xl group-hover:italic group-hover:text-accent transition-all">{next.title}</div>
-          </Link>
-        ) : <div />}
-      </nav>
-
-      {related.length > 0 && (
-        <section className="max-w-7xl mx-auto px-6 mb-24">
-          <div className="flex justify-between items-baseline border-b border-rule pb-4 mb-8">
-            <h2 className="font-display text-2xl">Related entries</h2>
-            <Link to="/journal" className="text-[10px] font-mono uppercase tracking-widest text-ink-mute hover:text-accent">All entries →</Link>
+            {post.tags.map((t) => (
+              <span
+                key={t}
+                className="rounded-full bg-paper px-3.5 py-1 font-mono text-[11px] text-ink-soft shadow-2xs"
+              >
+                #{t}
+              </span>
+            ))}
           </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {related.map((p) => <PostCardSmall key={p.slug} post={p} />)}
+        </section>
+      )}
+
+      {/* PREV / NEXT NAVIGATION CARDS */}
+      {(prev || next) && (
+        <nav className="mx-auto mb-20 grid max-w-7xl gap-5 px-6 md:grid-cols-2">
+          {prev ? (
+            <Link
+              to="/journal/$slug"
+              params={{ slug: prev.slug }}
+              className="group flex flex-col justify-between rounded-3xl bg-ink/[0.035] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EFE9DF]/90 sm:p-8"
+            >
+              <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-ink-mute">
+                <span className="text-[#C2592B] transition-transform group-hover:-translate-x-1">
+                  ←
+                </span>
+                <span>Previous entry</span>
+              </div>
+              <div className="mt-3 font-display text-2xl text-ink transition-colors group-hover:text-[#C2592B]">
+                {prev.title}
+              </div>
+            </Link>
+          ) : (
+            <div />
+          )}
+
+          {next ? (
+            <Link
+              to="/journal/$slug"
+              params={{ slug: next.slug }}
+              className="group flex flex-col justify-between rounded-3xl bg-ink/[0.035] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#EFE9DF]/90 sm:p-8 md:text-right"
+            >
+              <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-ink-mute md:justify-end">
+                <span>Next entry</span>
+                <span className="text-[#C2592B] transition-transform group-hover:translate-x-1">
+                  →
+                </span>
+              </div>
+              <div className="mt-3 font-display text-2xl text-ink transition-colors group-hover:text-[#C2592B]">
+                {next.title}
+              </div>
+            </Link>
+          ) : (
+            <div />
+          )}
+        </nav>
+      )}
+
+      {/* RELATED ENTRIES */}
+      {related.length > 0 && (
+        <section className="mx-auto mb-20 max-w-7xl px-6">
+          <div className="mb-8 flex items-center justify-between gap-4 px-1">
+            <div className="flex items-center gap-3">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#3D7A5A]" />
+              <h2 className="font-display text-2xl text-ink md:text-3xl">
+                Related entries
+              </h2>
+            </div>
+
+            <Link
+              to="/journal"
+              className="rounded-full bg-ink/[0.05] px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft transition-colors hover:bg-[#C2592B] hover:text-paper"
+            >
+              All entries →
+            </Link>
+          </div>
+
+          <div className="grid gap-8 md:grid-cols-3">
+            {related.map((p) => (
+              <PostCardSmall key={p.slug} post={p} />
+            ))}
           </div>
         </section>
       )}

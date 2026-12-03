@@ -26,14 +26,21 @@ export const Route = createFileRoute("/admin/posts/$slug")({
 });
 
 const inputCls =
-  "w-full border border-rule bg-transparent px-2 py-1.5 text-sm font-mono focus:outline-none focus:border-accent";
+  "w-full rounded-xl bg-paper px-3.5 py-2.5 font-sans text-sm text-ink shadow-2xs placeholder:text-ink-mute focus:outline-none focus:ring-2 focus:ring-[#C2592B]/40";
 
 const empty: PostInput = {
   slug: "",
   title: "",
   date: new Date().toISOString().slice(0, 10),
   excerpt: "",
-  cover: { type: "image", id: "cover", src: "", alt: "", orientation: "landscape", aspect: "3/2" },
+  cover: {
+    type: "image",
+    id: "cover",
+    src: "",
+    alt: "",
+    orientation: "landscape",
+    aspect: "3/2",
+  },
   topic: "",
   topics: [],
   tags: [],
@@ -52,7 +59,9 @@ function PostEditor() {
   const isNew = slug === "new";
 
   const [form, setForm] = useState<PostInput | null>(null);
-  const [originalSlug, setOriginalSlug] = useState<string | undefined>(undefined);
+  const [originalSlug, setOriginalSlug] = useState<string | undefined>(
+    undefined,
+  );
   const [topics, setTopics] = useState<Topic[]>([]);
   const [tags, setTags] = useState<{ slug: string; name: string }[]>([]);
   const [places, setPlaces] = useState<{ slug: string; name: string }[]>([]);
@@ -62,8 +71,16 @@ function PostEditor() {
 
   useEffect(() => {
     (async () => {
-      const [t, g, p, posts] = await Promise.all([fetchTopics(), fetchTags(), fetchPlaces(), fetchAllPosts()]);
-      setTopics(t); setTags(g); setPlaces(p); setAllPosts(posts);
+      const [t, g, p, posts] = await Promise.all([
+        fetchTopics(),
+        fetchTags(),
+        fetchPlaces(),
+        fetchAllPosts(),
+      ]);
+      setTopics(t);
+      setTags(g);
+      setPlaces(p);
+      setAllPosts(posts);
       if (isNew) {
         setForm(empty);
       } else {
@@ -94,21 +111,27 @@ function PostEditor() {
     })().catch((e) => setErr(String(e)));
   }, [slug, isNew]);
 
-  const update = (patch: Partial<PostInput>) => setForm((f) => (f ? { ...f, ...patch } : f));
+  const update = (patch: Partial<PostInput>) =>
+    setForm((f) => (f ? { ...f, ...patch } : f));
 
   const save = async (publish?: boolean) => {
     if (!form) return;
-    setBusy(true); setErr(null);
+    setBusy(true);
+    setErr(null);
     try {
       const final: PostInput = {
         ...form,
-        status: publish === undefined ? form.status : publish ? "published" : "draft",
+        status:
+          publish === undefined ? form.status : publish ? "published" : "draft",
       };
       await upsertPost(final, originalSlug);
       navigate({ to: "/admin/posts/$slug", params: { slug: final.slug } });
       setOriginalSlug(final.slug);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const remove = async () => {
@@ -118,95 +141,341 @@ function PostEditor() {
     navigate({ to: "/admin" });
   };
 
-  if (err && !form) return <p className="font-mono text-sm text-red-700">{err}</p>;
-  if (!form) return <p className="font-mono text-[11px] text-ink-mute">Loading…</p>;
+  if (err && !form)
+    return (
+      <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">
+        {err}
+      </p>
+    );
+  if (!form)
+    return <p className="font-mono text-xs text-ink-mute">Loading editor…</p>;
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-rule pb-4">
-        <div>
-          <Link to="/admin" className="text-[10px] font-mono uppercase tracking-widest text-ink-mute hover:text-accent">← Dashboard</Link>
-          <h1 className="font-display text-3xl italic mt-1">{isNew ? "New entry" : form.title || "Untitled"}</h1>
+    <div className="space-y-8 font-home-body text-ink">
+      {/* HEADER BAR */}
+      <header className="flex flex-wrap items-center justify-between gap-6 rounded-[2rem] bg-[#EFE9DF]/85 p-6 sm:p-8">
+        <div className="min-w-0">
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-1.5 rounded-full bg-paper px-3.5 py-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft shadow-2xs transition-colors hover:text-[#C2592B]"
+          >
+            <span>←</span>
+            <span>Dashboard</span>
+          </Link>
+
+          <h1 className="mt-3 truncate font-display text-3xl text-ink sm:text-4xl">
+            {isNew ? (
+              <>
+                New{" "}
+                <span className="font-normal italic text-[#C2592B]">entry.</span>
+              </>
+            ) : (
+              form.title || "Untitled"
+            )}
+          </h1>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+
+        <div className="flex flex-wrap items-center gap-2.5">
           {!isNew && (
-            <Link to="/journal/$slug" params={{ slug: form.slug }} className="text-[10px] font-mono uppercase tracking-widest border border-rule px-3 py-2 hover:bg-ink hover:text-paper">
+            <Link
+              to="/journal/$slug"
+              params={{ slug: form.slug }}
+              className="rounded-full bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft shadow-2xs transition-colors hover:text-[#3D7A5A]"
+            >
               View
             </Link>
           )}
-          <button disabled={busy} onClick={() => save(false)} className="text-[10px] font-mono uppercase tracking-widest border border-rule px-3 py-2 hover:bg-ink hover:text-paper disabled:opacity-50">Save draft</button>
-          <button disabled={busy} onClick={() => save(true)} className="text-[10px] font-mono uppercase tracking-widest bg-ink text-paper px-3 py-2 hover:bg-accent disabled:opacity-50">Publish</button>
-          {!isNew && <button onClick={remove} className="text-[10px] font-mono uppercase tracking-widest text-red-700 px-2 py-2 hover:underline">Delete</button>}
+
+          <button
+            disabled={busy}
+            onClick={() => save(false)}
+            className="rounded-full bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-ink shadow-2xs transition-colors hover:bg-[#D49B27]/25 disabled:opacity-50"
+          >
+            Save draft
+          </button>
+
+          <button
+            disabled={busy}
+            onClick={() => save(true)}
+            className="rounded-full bg-[#C2592B] px-5 py-2 font-mono text-[10px] uppercase tracking-widest text-paper shadow-2xs transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+          >
+            Publish
+          </button>
+
+          {!isNew && (
+            <button
+              onClick={remove}
+              className="rounded-full bg-red-500/10 px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-red-700 transition-colors hover:bg-red-600 hover:text-white"
+            >
+              Delete
+            </button>
+          )}
         </div>
       </header>
 
-      {err && <p className="font-mono text-[12px] text-red-700">{err}</p>}
+      {err && (
+        <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-xs text-red-700">
+          {err}
+        </p>
+      )}
 
-      <div className="grid lg:grid-cols-[1fr_320px] gap-10">
-        {/* Main column */}
-        <div className="space-y-6 min-w-0">
-          <Field label="Title"><input value={form.title} onChange={(e) => update({ title: e.target.value })} className={inputCls + " text-xl"} /></Field>
-          <Field label="Slug"><input value={form.slug} onChange={(e) => update({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") })} className={inputCls} /></Field>
-          <Field label="Excerpt"><textarea value={form.excerpt} onChange={(e) => update({ excerpt: e.target.value })} className={inputCls + " min-h-[80px]"} /></Field>
-
-          <fieldset className="border border-rule p-4 space-y-3">
-            <legend className="font-mono text-[10px] uppercase tracking-widest text-accent px-1">Cover image</legend>
-            <Field label="URL">
-              <input value={form.cover.src} onChange={(e) => update({ cover: { ...form.cover, src: e.target.value } })} className={inputCls} />
-              <ImageUploadButton onUploaded={(url) => update({ cover: { ...form.cover, src: url } })} />
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
+        {/* MAIN COLUMN */}
+        <div className="min-w-0 space-y-6">
+          <div className="space-y-5 rounded-3xl bg-ink/[0.03] p-6 sm:p-8">
+            <Field label="Title">
+              <input
+                value={form.title}
+                onChange={(e) => update({ title: e.target.value })}
+                placeholder="Entry title…"
+                className={inputCls + " font-display text-xl"}
+              />
             </Field>
-            <Field label="Alt text"><input value={form.cover.alt} onChange={(e) => update({ cover: { ...form.cover, alt: e.target.value } })} className={inputCls} /></Field>
-            <Field label="Caption"><input value={form.cover.caption ?? ""} onChange={(e) => update({ cover: { ...form.cover, caption: e.target.value } })} className={inputCls} /></Field>
-            <Field label="Credit"><input value={form.cover.credit ?? ""} onChange={(e) => update({ cover: { ...form.cover, credit: e.target.value } })} className={inputCls} /></Field>
-            {form.cover.src && <img src={form.cover.src} alt={form.cover.alt} className="max-h-48 ring-1 ring-rule" />}
+
+            <Field label="Slug">
+              <input
+                value={form.slug}
+                onChange={(e) =>
+                  update({
+                    slug: e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9-]+/g, "-"),
+                  })
+                }
+                placeholder="url-friendly-slug"
+                className={inputCls + " font-mono text-xs"}
+              />
+            </Field>
+
+            <Field label="Excerpt">
+              <textarea
+                value={form.excerpt}
+                onChange={(e) => update({ excerpt: e.target.value })}
+                placeholder="A short summary or opening reflection…"
+                className={inputCls + " min-h-[88px] resize-none"}
+              />
+            </Field>
+          </div>
+
+          {/* COVER IMAGE CARD */}
+          <fieldset className="space-y-4 rounded-3xl bg-[#EFE9DF]/70 p-6 sm:p-8">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3D7A5A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
+              <span>Cover image</span>
+            </div>
+
+            <Field label="URL">
+              <input
+                value={form.cover.src}
+                onChange={(e) =>
+                  update({ cover: { ...form.cover, src: e.target.value } })
+                }
+                className={inputCls}
+              />
+              <ImageUploadButton
+                onUploaded={(url) =>
+                  update({ cover: { ...form.cover, src: url } })
+                }
+              />
+            </Field>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Alt text">
+                <input
+                  value={form.cover.alt}
+                  onChange={(e) =>
+                    update({ cover: { ...form.cover, alt: e.target.value } })
+                  }
+                  className={inputCls}
+                />
+              </Field>
+
+              <Field label="Credit">
+                <input
+                  value={form.cover.credit ?? ""}
+                  onChange={(e) =>
+                    update({
+                      cover: { ...form.cover, credit: e.target.value },
+                    })
+                  }
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+
+            <Field label="Caption">
+              <input
+                value={form.cover.caption ?? ""}
+                onChange={(e) =>
+                  update({
+                    cover: { ...form.cover, caption: e.target.value },
+                  })
+                }
+                className={inputCls}
+              />
+            </Field>
+
+            {form.cover.src && (
+              <div className="overflow-hidden rounded-2xl bg-paper p-2 shadow-2xs">
+                <img
+                  src={form.cover.src}
+                  alt={form.cover.alt}
+                  className="max-h-52 w-full rounded-xl object-cover"
+                />
+              </div>
+            )}
           </fieldset>
 
-          <BlocksEditor blocks={form.body} onChange={(body) => update({ body })} />
+          <BlocksEditor
+            blocks={form.body}
+            onChange={(body) => update({ body })}
+          />
         </div>
 
-        {/* Sidebar */}
-        <aside className="space-y-4 lg:sticky lg:top-24 self-start">
-          <div className="border border-rule p-4 space-y-3">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-accent">Metadata</div>
-            <Field label="Date"><input type="date" value={form.date.slice(0, 10)} onChange={(e) => update({ date: e.target.value })} className={inputCls} /></Field>
+        {/* SIDEBAR */}
+        <aside className="space-y-4 self-start lg:sticky lg:top-24">
+          {/* METADATA */}
+          <div className="space-y-4 rounded-3xl bg-[#EFE9DF]/85 p-6">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+              <span>Metadata</span>
+            </div>
+
+            <Field label="Date">
+              <input
+                type="date"
+                value={form.date.slice(0, 10)}
+                onChange={(e) => update({ date: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+
             <Field label="Place">
-              <select value={form.place} onChange={(e) => update({ place: e.target.value })} className={inputCls}>
+              <select
+                value={form.place}
+                onChange={(e) => update({ place: e.target.value })}
+                className={inputCls}
+              >
                 <option value="">—</option>
-                {places.map((p) => <option key={p.slug} value={p.name}>{p.name}</option>)}
+                {places.map((p) => (
+                  <option key={p.slug} value={p.name}>
+                    {p.name}
+                  </option>
+                ))}
               </select>
             </Field>
+
             <Field label="Format">
-              <select value={form.format} onChange={(e) => update({ format: e.target.value as PostInput["format"] })} className={inputCls}>
-                {(["essay", "field notes", "visual", "multimedia"] as const).map((f) => <option key={f} value={f}>{f}</option>)}
+              <select
+                value={form.format}
+                onChange={(e) =>
+                  update({ format: e.target.value as PostInput["format"] })
+                }
+                className={inputCls}
+              >
+                {(["essay", "field notes", "visual", "multimedia"] as const).map(
+                  (f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ),
+                )}
               </select>
             </Field>
-            <Field label="Reading time (min)"><input type="number" min={1} value={form.readingTime} onChange={(e) => update({ readingTime: Number(e.target.value) })} className={inputCls} /></Field>
-            <label className="flex items-center gap-2 text-[11px] font-mono">
-              <input type="checkbox" checked={form.featured} onChange={(e) => update({ featured: e.target.checked })} /> Featured
-            </label>
-            <div className="text-[11px] font-mono">Status: <span className={form.status === "published" ? "text-accent" : "text-ink-mute"}>{form.status}</span></div>
+
+            <Field label="Reading time (min)">
+              <input
+                type="number"
+                min={1}
+                value={form.readingTime}
+                onChange={(e) =>
+                  update({ readingTime: Number(e.target.value) })
+                }
+                className={inputCls}
+              />
+            </Field>
+
+            <div className="flex items-center justify-between rounded-2xl bg-paper px-3.5 py-2.5 shadow-2xs">
+              <label className="flex cursor-pointer items-center gap-2 font-sans text-xs font-medium text-ink">
+                <input
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={(e) => update({ featured: e.target.checked })}
+                  className="accent-[#C2592B]"
+                />
+                <span>Featured</span>
+              </label>
+
+              <span
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-widest ${
+                  form.status === "published"
+                    ? "bg-[#3D7A5A]/15 text-[#26543C]"
+                    : "bg-ink/[0.07] text-ink-soft"
+                }`}
+              >
+                {form.status}
+              </span>
+            </div>
           </div>
 
-          <div className="border border-rule p-4 space-y-3">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-accent">Primary topic</div>
-            <select value={form.topic} onChange={(e) => update({ topic: e.target.value })} className={inputCls}>
+          {/* SPACES (TOPICS) */}
+          <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#D49B27]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
+              <span>Primary space</span>
+            </div>
+
+            <select
+              value={form.topic}
+              onChange={(e) => update({ topic: e.target.value })}
+              className={inputCls}
+            >
               <option value="">—</option>
-              {topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
+              {topics.map((t) => (
+                <option key={t.slug} value={t.slug}>
+                  {t.name}
+                </option>
+              ))}
             </select>
-            <div className="font-mono text-[10px] uppercase tracking-widest text-accent pt-2">Additional topics</div>
-            <MultiPick options={topics.map((t) => ({ value: t.slug, label: t.name }))} value={form.topics} onChange={(v) => update({ topics: v })} />
-          </div>
 
-          <div className="border border-rule p-4 space-y-3">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-accent">Tags</div>
-            <MultiPick options={tags.map((t) => ({ value: t.slug, label: t.name }))} value={form.tags} onChange={(v) => update({ tags: v })} />
-            <p className="text-[10px] font-mono text-ink-mute">Manage tags from the dashboard.</p>
-          </div>
-
-          <div className="border border-rule p-4 space-y-3">
-            <div className="font-mono text-[10px] uppercase tracking-widest text-accent">Related posts</div>
+            <div className="pt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+              Additional spaces
+            </div>
             <MultiPick
-              options={allPosts.filter((p) => p.slug !== form.slug).map((p) => ({ value: p.slug, label: p.title }))}
+              options={topics.map((t) => ({ value: t.slug, label: t.name }))}
+              value={form.topics}
+              onChange={(v) => update({ topics: v })}
+            />
+          </div>
+
+          {/* TAGS */}
+          <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3D7A5A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
+              <span>Tags</span>
+            </div>
+
+            <MultiPick
+              options={tags.map((t) => ({ value: t.slug, label: t.name }))}
+              value={form.tags}
+              onChange={(v) => update({ tags: v })}
+            />
+            <p className="font-mono text-[10px] text-ink-mute">
+              Manage tags from the dashboard.
+            </p>
+          </div>
+
+          {/* RELATED POSTS */}
+          <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3B6E8C]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3B6E8C]" />
+              <span>Related posts</span>
+            </div>
+
+            <MultiPick
+              options={allPosts
+                .filter((p) => p.slug !== form.slug)
+                .map((p) => ({ value: p.slug, label: p.title }))}
               value={form.related}
               onChange={(v) => update({ related: v })}
             />
@@ -217,33 +486,62 @@ function PostEditor() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <label className="block space-y-1">
-      <span className="block text-[10px] font-mono uppercase tracking-widest text-ink-mute">{label}</span>
+    <label className="block space-y-1.5">
+      <span className="block pl-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+        {label}
+      </span>
       {children}
     </label>
   );
 }
 
-function MultiPick({ options, value, onChange }: { options: { value: string; label: string }[]; value: string[]; onChange: (v: string[]) => void }) {
+function MultiPick({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: string; label: string }[];
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
   const set = new Set(value);
   return (
-    <div className="flex flex-wrap gap-1.5 max-h-48 overflow-auto">
+    <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto">
       {options.map((o) => {
         const active = set.has(o.value);
         return (
           <button
             type="button"
             key={o.value}
-            onClick={() => onChange(active ? value.filter((v) => v !== o.value) : [...value, o.value])}
-            className={"text-[10px] font-mono uppercase tracking-widest border px-2 py-1 " + (active ? "bg-ink text-paper border-ink" : "border-rule text-ink-soft hover:border-ink")}
+            onClick={() =>
+              onChange(
+                active ? value.filter((v) => v !== o.value) : [...value, o.value],
+              )
+            }
+            className={
+              "rounded-full px-3 py-1 font-sans text-xs transition-all " +
+              (active
+                ? "bg-ink font-medium text-paper shadow-2xs"
+                : "bg-paper text-ink-soft shadow-2xs hover:bg-[#D49B27]/15 hover:text-ink")
+            }
           >
             {o.label}
           </button>
         );
       })}
-      {options.length === 0 && <span className="text-[10px] font-mono text-ink-mute">None available</span>}
+      {options.length === 0 && (
+        <span className="font-mono text-[10px] text-ink-mute">
+          None available
+        </span>
+      )}
     </div>
   );
 }
@@ -267,21 +565,61 @@ const BLOCK_TYPES: { type: ContentBlock["type"]; label: string }[] = [
 function newBlock(type: ContentBlock["type"]): ContentBlock {
   const id = crypto.randomUUID();
   switch (type) {
-    case "text": return { type, id, body: "" };
-    case "highlight": return { type, id, body: "" };
-    case "quote": return { type, id, body: "", cite: "" };
-    case "image": return { type, id, image: { type: "image", id: crypto.randomUUID(), src: "", alt: "", orientation: "landscape", aspect: "3/2" } };
-    case "image-grid": return { type, id, images: [], caption: "" };
-    case "video-landscape": return { type, id, video: { type: "video", id: crypto.randomUUID(), source: "youtube", videoId: "", thumbnail: "", alt: "", orientation: "landscape" } };
-    case "video-grid-portrait": return { type, id, videos: [], lightboxGroup: id, caption: "" };
-    case "caption": return { type, id, body: "" };
-    case "divider": return { type, id };
-    case "reflection": return { type, id, label: "Reflection", body: "" };
-    case "link": return { type, id, title: "", url: "", source: "" };
+    case "text":
+      return { type, id, body: "" };
+    case "highlight":
+      return { type, id, body: "" };
+    case "quote":
+      return { type, id, body: "", cite: "" };
+    case "image":
+      return {
+        type,
+        id,
+        image: {
+          type: "image",
+          id: crypto.randomUUID(),
+          src: "",
+          alt: "",
+          orientation: "landscape",
+          aspect: "3/2",
+        },
+      };
+    case "image-grid":
+      return { type, id, images: [], caption: "" };
+    case "video-landscape":
+      return {
+        type,
+        id,
+        video: {
+          type: "video",
+          id: crypto.randomUUID(),
+          source: "youtube",
+          videoId: "",
+          thumbnail: "",
+          alt: "",
+          orientation: "landscape",
+        },
+      };
+    case "video-grid-portrait":
+      return { type, id, videos: [], lightboxGroup: id, caption: "" };
+    case "caption":
+      return { type, id, body: "" };
+    case "divider":
+      return { type, id };
+    case "reflection":
+      return { type, id, label: "Reflection", body: "" };
+    case "link":
+      return { type, id, title: "", url: "", source: "" };
   }
 }
 
-function BlocksEditor({ blocks, onChange }: { blocks: ContentBlock[]; onChange: (b: ContentBlock[]) => void }) {
+function BlocksEditor({
+  blocks,
+  onChange,
+}: {
+  blocks: ContentBlock[];
+  onChange: (b: ContentBlock[]) => void;
+}) {
   const [adding, setAdding] = useState(false);
 
   const move = (i: number, dir: -1 | 1) => {
@@ -292,95 +630,243 @@ function BlocksEditor({ blocks, onChange }: { blocks: ContentBlock[]; onChange: 
     onChange(next);
   };
   const remove = (i: number) => onChange(blocks.filter((_, k) => k !== i));
-  const update = (i: number, b: ContentBlock) => onChange(blocks.map((x, k) => (k === i ? b : x)));
-  const add = (t: ContentBlock["type"]) => { onChange([...blocks, newBlock(t)]); setAdding(false); };
+  const update = (i: number, b: ContentBlock) =>
+    onChange(blocks.map((x, k) => (k === i ? b : x)));
+  const add = (t: ContentBlock["type"]) => {
+    onChange([...blocks, newBlock(t)]);
+    setAdding(false);
+  };
 
   return (
-    <fieldset className="border border-rule p-4 space-y-4">
-      <legend className="font-mono text-[10px] uppercase tracking-widest text-accent px-1">Content blocks · {blocks.length}</legend>
-      {blocks.length === 0 && <p className="text-[11px] font-mono text-ink-mute">No blocks yet.</p>}
+    <fieldset className="space-y-4 rounded-3xl bg-ink/[0.03] p-6 sm:p-8">
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
+          <span>Content blocks · {blocks.length}</span>
+        </span>
+      </div>
+
+      {blocks.length === 0 && (
+        <p className="rounded-2xl bg-paper/70 px-4 py-6 text-center font-mono text-xs text-ink-mute">
+          No blocks yet. Click “+ Add block” below to start writing.
+        </p>
+      )}
+
       {blocks.map((b, i) => (
-        <div key={b.id} className="border border-rule p-3 space-y-2 bg-paper/50">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-accent">{i + 1}. {b.type}</span>
-            <div className="flex gap-1 text-[10px] font-mono">
-              <button type="button" onClick={() => move(i, -1)} className="border border-rule px-2 py-0.5 hover:bg-ink hover:text-paper">↑</button>
-              <button type="button" onClick={() => move(i, 1)} className="border border-rule px-2 py-0.5 hover:bg-ink hover:text-paper">↓</button>
-              <button type="button" onClick={() => remove(i)} className="border border-rule px-2 py-0.5 text-red-700 hover:bg-red-700 hover:text-paper">✕</button>
+        <div
+          key={b.id}
+          className="space-y-3 rounded-2xl bg-[#EFE9DF]/70 p-4 sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="rounded-full bg-paper px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-[#C2592B] shadow-2xs">
+              {i + 1}. {b.type}
+            </span>
+
+            <div className="flex gap-1.5 font-mono text-[10px]">
+              <button
+                type="button"
+                onClick={() => move(i, -1)}
+                className="rounded-full bg-paper px-2.5 py-1 text-ink shadow-2xs transition-colors hover:bg-ink hover:text-paper"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                onClick={() => move(i, 1)}
+                className="rounded-full bg-paper px-2.5 py-1 text-ink shadow-2xs transition-colors hover:bg-ink hover:text-paper"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                onClick={() => remove(i)}
+                className="rounded-full bg-red-500/10 px-2.5 py-1 text-red-700 transition-colors hover:bg-red-600 hover:text-white"
+              >
+                ✕
+              </button>
             </div>
           </div>
+
           <BlockFields block={b} onChange={(nb) => update(i, nb)} />
         </div>
       ))}
 
       {adding ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-paper p-4 shadow-2xs">
           {BLOCK_TYPES.map((b) => (
-            <button key={b.type} type="button" onClick={() => add(b.type)} className="text-[10px] font-mono uppercase tracking-widest border border-rule px-2 py-1 hover:bg-ink hover:text-paper">
+            <button
+              key={b.type}
+              type="button"
+              onClick={() => add(b.type)}
+              className="rounded-full bg-ink/[0.05] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink transition-colors hover:bg-[#C2592B] hover:text-paper"
+            >
               + {b.label}
             </button>
           ))}
-          <button type="button" onClick={() => setAdding(false)} className="text-[10px] font-mono uppercase tracking-widest text-ink-mute px-2 py-1">Cancel</button>
+          <button
+            type="button"
+            onClick={() => setAdding(false)}
+            className="px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-mute hover:text-ink"
+          >
+            Cancel
+          </button>
         </div>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className="text-[10px] font-mono uppercase tracking-widest bg-ink text-paper px-3 py-1.5 hover:bg-accent">+ Add block</button>
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="rounded-full bg-[#C2592B] px-5 py-2.5 font-mono text-[10px] uppercase tracking-widest text-paper shadow-2xs transition-transform hover:-translate-y-0.5"
+        >
+          + Add block
+        </button>
       )}
     </fieldset>
   );
 }
 
-function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (b: ContentBlock) => void }) {
+function BlockFields({
+  block,
+  onChange,
+}: {
+  block: ContentBlock;
+  onChange: (b: ContentBlock) => void;
+}) {
   switch (block.type) {
     case "text":
     case "highlight":
     case "caption":
-      return <Field label="Body"><textarea value={block.body} onChange={(e) => onChange({ ...block, body: e.target.value })} className={inputCls + " min-h-[100px]"} /></Field>;
+      return (
+        <Field label="Body">
+          <textarea
+            value={block.body}
+            onChange={(e) => onChange({ ...block, body: e.target.value })}
+            className={inputCls + " min-h-[100px]"}
+          />
+        </Field>
+      );
     case "reflection":
       return (
         <>
-          <Field label="Label"><input value={block.label ?? ""} onChange={(e) => onChange({ ...block, label: e.target.value })} className={inputCls} /></Field>
-          <Field label="Body"><textarea value={block.body} onChange={(e) => onChange({ ...block, body: e.target.value })} className={inputCls + " min-h-[100px]"} /></Field>
+          <Field label="Label">
+            <input
+              value={block.label ?? ""}
+              onChange={(e) => onChange({ ...block, label: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Body">
+            <textarea
+              value={block.body}
+              onChange={(e) => onChange({ ...block, body: e.target.value })}
+              className={inputCls + " min-h-[100px]"}
+            />
+          </Field>
         </>
       );
     case "quote":
       return (
         <>
-          <Field label="Quote"><textarea value={block.body} onChange={(e) => onChange({ ...block, body: e.target.value })} className={inputCls + " min-h-[80px]"} /></Field>
-          <Field label="Citation"><input value={block.cite ?? ""} onChange={(e) => onChange({ ...block, cite: e.target.value })} className={inputCls} /></Field>
+          <Field label="Quote">
+            <textarea
+              value={block.body}
+              onChange={(e) => onChange({ ...block, body: e.target.value })}
+              className={inputCls + " min-h-[80px]"}
+            />
+          </Field>
+          <Field label="Citation">
+            <input
+              value={block.cite ?? ""}
+              onChange={(e) => onChange({ ...block, cite: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
         </>
       );
     case "divider":
-      return <p className="text-[10px] font-mono text-ink-mute">A horizontal divider.</p>;
+      return (
+        <p className="font-mono text-[10px] text-ink-mute">
+          A soft visual pause between sections.
+        </p>
+      );
     case "link":
       return (
         <>
-          <Field label="Title"><input value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} className={inputCls} /></Field>
-          <Field label="URL"><input value={block.url} onChange={(e) => onChange({ ...block, url: e.target.value })} className={inputCls} /></Field>
-          <Field label="Source / publisher"><input value={block.source ?? ""} onChange={(e) => onChange({ ...block, source: e.target.value })} className={inputCls} /></Field>
+          <Field label="Title">
+            <input
+              value={block.title}
+              onChange={(e) => onChange({ ...block, title: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="URL">
+            <input
+              value={block.url}
+              onChange={(e) => onChange({ ...block, url: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Source / publisher">
+            <input
+              value={block.source ?? ""}
+              onChange={(e) => onChange({ ...block, source: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
         </>
       );
     case "image":
-      return <ImageFields image={block.image} onChange={(image) => onChange({ ...block, image })} />;
+      return (
+        <ImageFields
+          image={block.image}
+          onChange={(image) => onChange({ ...block, image })}
+        />
+      );
     case "image-grid":
       return (
         <>
-          <Field label="Caption"><input value={block.caption ?? ""} onChange={(e) => onChange({ ...block, caption: e.target.value })} className={inputCls} /></Field>
+          <Field label="Caption">
+            <input
+              value={block.caption ?? ""}
+              onChange={(e) =>
+                onChange({ ...block, caption: e.target.value })
+              }
+              className={inputCls}
+            />
+          </Field>
           <MediaListEditor
             items={block.images}
-            onChange={(images) => onChange({ ...block, images: images as MediaImage[] })}
+            onChange={(images) =>
+              onChange({ ...block, images: images as MediaImage[] })
+            }
             kind="image"
           />
         </>
       );
     case "video-landscape":
-      return <VideoFields video={block.video} orientation="landscape" onChange={(video) => onChange({ ...block, video })} />;
+      return (
+        <VideoFields
+          video={block.video}
+          orientation="landscape"
+          onChange={(video) => onChange({ ...block, video })}
+        />
+      );
     case "video-grid-portrait":
       return (
         <>
-          <Field label="Caption"><input value={block.caption ?? ""} onChange={(e) => onChange({ ...block, caption: e.target.value })} className={inputCls} /></Field>
+          <Field label="Caption">
+            <input
+              value={block.caption ?? ""}
+              onChange={(e) =>
+                onChange({ ...block, caption: e.target.value })
+              }
+              className={inputCls}
+            />
+          </Field>
           <MediaListEditor
             items={block.videos}
-            onChange={(videos) => onChange({ ...block, videos: videos as MediaVideo[] })}
+            onChange={(videos) =>
+              onChange({ ...block, videos: videos as MediaVideo[] })
+            }
             kind="video-portrait"
           />
         </>
@@ -388,74 +874,189 @@ function BlockFields({ block, onChange }: { block: ContentBlock; onChange: (b: C
   }
 }
 
-function ImageFields({ image, onChange }: { image: MediaImage; onChange: (i: MediaImage) => void }) {
+function ImageFields({
+  image,
+  onChange,
+}: {
+  image: MediaImage;
+  onChange: (i: MediaImage) => void;
+}) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Field label="Image URL">
-        <input value={image.src} onChange={(e) => onChange({ ...image, src: e.target.value })} className={inputCls} />
-        <ImageUploadButton onUploaded={(url) => onChange({ ...image, src: url })} />
+        <input
+          value={image.src}
+          onChange={(e) => onChange({ ...image, src: e.target.value })}
+          className={inputCls}
+        />
+        <ImageUploadButton
+          onUploaded={(url) => onChange({ ...image, src: url })}
+        />
       </Field>
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Alt text"><input value={image.alt} onChange={(e) => onChange({ ...image, alt: e.target.value })} className={inputCls} /></Field>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label="Alt text">
+          <input
+            value={image.alt}
+            onChange={(e) => onChange({ ...image, alt: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
         <Field label="Orientation">
-          <select value={image.orientation} onChange={(e) => onChange({ ...image, orientation: e.target.value as MediaImage["orientation"] })} className={inputCls}>
+          <select
+            value={image.orientation}
+            onChange={(e) =>
+              onChange({
+                ...image,
+                orientation: e.target.value as MediaImage["orientation"],
+              })
+            }
+            className={inputCls}
+          >
             <option value="landscape">landscape</option>
             <option value="portrait">portrait</option>
             <option value="square">square</option>
           </select>
         </Field>
-        <Field label="Caption"><input value={image.caption ?? ""} onChange={(e) => onChange({ ...image, caption: e.target.value })} className={inputCls} /></Field>
-        <Field label="Credit"><input value={image.credit ?? ""} onChange={(e) => onChange({ ...image, credit: e.target.value })} className={inputCls} /></Field>
+        <Field label="Caption">
+          <input
+            value={image.caption ?? ""}
+            onChange={(e) => onChange({ ...image, caption: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Credit">
+          <input
+            value={image.credit ?? ""}
+            onChange={(e) => onChange({ ...image, credit: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
       </div>
-      {image.src && <img src={image.src} alt={image.alt} className="max-h-32 ring-1 ring-rule" />}
+      {image.src && (
+        <div className="w-fit overflow-hidden rounded-xl bg-paper p-1.5 shadow-2xs">
+          <img
+            src={image.src}
+            alt={image.alt}
+            className="max-h-32 rounded-lg"
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-function VideoFields({ video, orientation, onChange }: { video: MediaVideo; orientation: "landscape" | "portrait"; onChange: (v: MediaVideo) => void }) {
+function VideoFields({
+  video,
+  orientation,
+  onChange,
+}: {
+  video: MediaVideo;
+  orientation: "landscape" | "portrait";
+  onChange: (v: MediaVideo) => void;
+}) {
   const [url, setUrl] = useState("");
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Field label="Paste YouTube / YouTube Shorts / Vimeo URL">
         <div className="flex gap-2">
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className={inputCls} />
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://…"
+            className={inputCls}
+          />
           <button
             type="button"
             onClick={() => {
               const parsed = parseVideoUrl(url);
-              if (parsed) onChange({ ...video, source: parsed.source, videoId: parsed.videoId, orientation });
+              if (parsed)
+                onChange({
+                  ...video,
+                  source: parsed.source,
+                  videoId: parsed.videoId,
+                  orientation,
+                });
               setUrl("");
             }}
-            className="text-[10px] font-mono uppercase tracking-widest bg-ink text-paper px-3 py-1.5 hover:bg-accent"
+            className="shrink-0 rounded-full bg-ink px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-paper transition-colors hover:bg-[#C2592B]"
           >
             Parse
           </button>
         </div>
       </Field>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Source">
-          <select value={video.source} onChange={(e) => onChange({ ...video, source: e.target.value as MediaVideo["source"] })} className={inputCls}>
+          <select
+            value={video.source}
+            onChange={(e) =>
+              onChange({
+                ...video,
+                source: e.target.value as MediaVideo["source"],
+              })
+            }
+            className={inputCls}
+          >
             <option value="youtube">youtube</option>
             <option value="youtube-shorts">youtube-shorts</option>
             <option value="vimeo">vimeo</option>
           </select>
         </Field>
-        <Field label="Video ID"><input value={video.videoId} onChange={(e) => onChange({ ...video, videoId: e.target.value })} className={inputCls} /></Field>
-        <Field label="Alt text"><input value={video.alt} onChange={(e) => onChange({ ...video, alt: e.target.value })} className={inputCls} /></Field>
-        <Field label="Duration (e.g. 1:23)"><input value={video.duration ?? ""} onChange={(e) => onChange({ ...video, duration: e.target.value })} className={inputCls} /></Field>
+        <Field label="Video ID">
+          <input
+            value={video.videoId}
+            onChange={(e) => onChange({ ...video, videoId: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Alt text">
+          <input
+            value={video.alt}
+            onChange={(e) => onChange({ ...video, alt: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
+        <Field label="Duration (e.g. 1:23)">
+          <input
+            value={video.duration ?? ""}
+            onChange={(e) => onChange({ ...video, duration: e.target.value })}
+            className={inputCls}
+          />
+        </Field>
       </div>
       <Field label="Custom thumbnail URL">
-        <input value={video.thumbnail} onChange={(e) => onChange({ ...video, thumbnail: e.target.value })} className={inputCls} />
-        <ImageUploadButton onUploaded={(u) => onChange({ ...video, thumbnail: u })} />
+        <input
+          value={video.thumbnail}
+          onChange={(e) => onChange({ ...video, thumbnail: e.target.value })}
+          className={inputCls}
+        />
+        <ImageUploadButton
+          onUploaded={(u) => onChange({ ...video, thumbnail: u })}
+        />
       </Field>
-      <Field label="Caption"><input value={video.caption ?? ""} onChange={(e) => onChange({ ...video, caption: e.target.value })} className={inputCls} /></Field>
-      {video.thumbnail && <img src={video.thumbnail} alt={video.alt} className="max-h-32 ring-1 ring-rule" />}
+      <Field label="Caption">
+        <input
+          value={video.caption ?? ""}
+          onChange={(e) => onChange({ ...video, caption: e.target.value })}
+          className={inputCls}
+        />
+      </Field>
+      {video.thumbnail && (
+        <div className="w-fit overflow-hidden rounded-xl bg-paper p-1.5 shadow-2xs">
+          <img
+            src={video.thumbnail}
+            alt={video.alt}
+            className="max-h-32 rounded-lg"
+          />
+        </div>
+      )}
     </div>
   );
 }
 
 function MediaListEditor({
-  items, onChange, kind,
+  items,
+  onChange,
+  kind,
 }: {
   items: (MediaImage | MediaVideo)[];
   onChange: (i: (MediaImage | MediaVideo)[]) => void;
@@ -469,26 +1070,83 @@ function MediaListEditor({
     onChange(next);
   };
   const remove = (i: number) => onChange(items.filter((_, k) => k !== i));
-  const addImage = () => onChange([...items, { type: "image", id: crypto.randomUUID(), src: "", alt: "", orientation: "landscape", aspect: "3/2" }] as MediaImage[]);
-  const addVideo = () => onChange([...items, { type: "video", id: crypto.randomUUID(), source: "youtube-shorts", videoId: "", thumbnail: "", alt: "", orientation: "portrait" }] as MediaVideo[]);
+  const addImage = () =>
+    onChange([
+      ...items,
+      {
+        type: "image",
+        id: crypto.randomUUID(),
+        src: "",
+        alt: "",
+        orientation: "landscape",
+        aspect: "3/2",
+      },
+    ] as MediaImage[]);
+  const addVideo = () =>
+    onChange([
+      ...items,
+      {
+        type: "video",
+        id: crypto.randomUUID(),
+        source: "youtube-shorts",
+        videoId: "",
+        thumbnail: "",
+        alt: "",
+        orientation: "portrait",
+      },
+    ] as MediaVideo[]);
 
   return (
-    <div className="space-y-2">
-      <div className="space-y-2">
+    <div className="space-y-3">
+      <div className="space-y-3">
         {items.map((it, i) => (
-          <div key={it.id} className="border border-rule p-2 space-y-2 bg-paper">
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-ink-mute">#{i + 1}</span>
-              <div className="flex gap-1 text-[10px] font-mono">
-                <button type="button" onClick={() => move(i, -1)} className="border border-rule px-2 py-0.5 hover:bg-ink hover:text-paper">↑</button>
-                <button type="button" onClick={() => move(i, 1)} className="border border-rule px-2 py-0.5 hover:bg-ink hover:text-paper">↓</button>
-                <button type="button" onClick={() => remove(i)} className="border border-rule px-2 py-0.5 text-red-700">✕</button>
+          <div
+            key={it.id}
+            className="space-y-3 rounded-2xl bg-paper p-4 shadow-2xs"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-mute">
+                #{i + 1}
+              </span>
+              <div className="flex gap-1.5 font-mono text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => move(i, -1)}
+                  className="rounded-full bg-ink/[0.05] px-2.5 py-0.5 hover:bg-ink hover:text-paper"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(i, 1)}
+                  className="rounded-full bg-ink/[0.05] px-2.5 py-0.5 hover:bg-ink hover:text-paper"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(i)}
+                  className="rounded-full bg-red-500/10 px-2.5 py-0.5 text-red-700 hover:bg-red-600 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
             </div>
             {it.type === "image" ? (
-              <ImageFields image={it} onChange={(img) => onChange(items.map((x, k) => (k === i ? img : x)))} />
+              <ImageFields
+                image={it}
+                onChange={(img) =>
+                  onChange(items.map((x, k) => (k === i ? img : x)))
+                }
+              />
             ) : (
-              <VideoFields video={it} orientation="portrait" onChange={(v) => onChange(items.map((x, k) => (k === i ? v : x)))} />
+              <VideoFields
+                video={it}
+                orientation="portrait"
+                onChange={(v) =>
+                  onChange(items.map((x, k) => (k === i ? v : x)))
+                }
+              />
             )}
           </div>
         ))}
@@ -496,7 +1154,7 @@ function MediaListEditor({
       <button
         type="button"
         onClick={kind === "image" ? addImage : addVideo}
-        className="text-[10px] font-mono uppercase tracking-widest border border-rule px-2 py-1 hover:bg-ink hover:text-paper"
+        className="rounded-full bg-paper px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink shadow-2xs transition-colors hover:bg-[#D49B27]/25"
       >
         + Add {kind === "image" ? "image" : "video"}
       </button>
