@@ -23,9 +23,31 @@ export function PostListItem({ post, index }: { post: Post; index?: number }) {
             </span>
           )}
 
-          <h3 className="min-w-0 font-display text-xl leading-snug text-ink transition-colors group-hover:text-[#C2592B] md:text-2xl">
-            {post.title}
-          </h3>
+          <div className="min-w-0">
+  <h3 className="font-display text-xl leading-snug text-ink transition-colors group-hover:text-[#C2592B] md:text-2xl">
+    {post.title}
+  </h3>
+
+  <div className="mt-2 flex flex-wrap gap-1.5">
+    {post.spaces?.map((space) => (
+      <span
+        key={space}
+        className="rounded-full bg-[#3D7A5A]/10 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#3D7A5A]"
+      >
+        {space}
+      </span>
+    ))}
+
+    {post.series?.map((series) => (
+      <span
+        key={series}
+        className="rounded-full bg-[#C2592B]/10 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#C2592B]"
+      >
+        {series}
+      </span>
+    ))}
+  </div>
+</div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5 pl-6 font-mono text-[10px] uppercase tracking-wider text-ink-mute sm:pl-0">
