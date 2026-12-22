@@ -5,29 +5,35 @@ import {
   deletePost,
   deletePlace,
   deleteTag,
-  deleteTopic,
+  deleteChildTopic,
+  deleteSpace,
   fetchAllPosts,
+  fetchChildTopics,
   fetchPlaces,
+  fetchSpaces,
   fetchTags,
-  fetchTopics,
+  upsertChildTopic,
   upsertPlace,
+  upsertSpace,
   upsertTag,
-  upsertTopic,
   uploadImage,
 } from "@/lib/cms/queries";
-import type { Post, Topic } from "@/lib/cms/types";
+import type { Post, Space, Topic } from "@/lib/cms/types";
+import { SeriesPanel } from "@/admin/SeriesPanel";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminDashboard,
 });
 
-type Tab = "posts" | "topics" | "tags" | "places" | "media";
+type Tab = "posts" | "series" | "spaces" | "topics" | "places" | "tags" | "media";
 
 const TAB_CONFIG: { id: Tab; label: string; dot: string }[] = [
   { id: "posts", label: "Posts", dot: "bg-[#C2592B]" },
-  { id: "topics", label: "Spaces", dot: "bg-[#D49B27]" },
-  { id: "tags", label: "Tags", dot: "bg-[#3D7A5A]" },
+  { id: "series", label: "Series", dot: "bg-[#7A659B]" },
+  { id: "spaces", label: "Spaces", dot: "bg-[#D49B27]" },
+  { id: "topics", label: "Topics", dot: "bg-[#3B6E8C]" },
   { id: "places", label: "Places", dot: "bg-[#3B6E8C]" },
+  { id: "tags", label: "Tags", dot: "bg-[#3D7A5A]" },
   { id: "media", label: "Media", dot: "bg-[#A64253]" },
 ];
 
@@ -44,10 +50,7 @@ function AdminDashboard() {
             Editor Studio
           </span>
           <h1 className="mt-3 font-display text-3xl text-ink sm:text-4xl">
-            Content{" "}
-            <span className="font-normal italic text-[#C2592B]">
-              dashboard.
-            </span>
+            Content <span className="font-normal italic text-[#C2592B]">dashboard.</span>
           </h1>
         </div>
 
@@ -76,9 +79,7 @@ function AdminDashboard() {
               }
             >
               <span
-                className={`h-2 w-2 rounded-full ${t.dot} ${
-                  active ? "scale-110" : "opacity-75"
-                }`}
+                className={`h-2 w-2 rounded-full ${t.dot} ${active ? "scale-110" : "opacity-75"}`}
               />
               <span>{t.label}</span>
             </button>
@@ -87,7 +88,9 @@ function AdminDashboard() {
       </nav>
 
       {tab === "posts" && <PostsPanel />}
+      {tab === "spaces" && <SpacesPanel />}
       {tab === "topics" && <TopicsPanel />}
+      {tab === "series" && <SeriesPanel />}
       {tab === "tags" && <TaxonomyPanel kind="tag" />}
       {tab === "places" && <TaxonomyPanel kind="place" />}
       {tab === "media" && <MediaPanel />}
@@ -114,15 +117,9 @@ function PostsPanel() {
   }, [load]);
 
   if (err)
-    return (
-      <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">
-        {err}
-      </p>
-    );
-  if (!posts)
-    return (
-      <p className="font-mono text-xs text-ink-mute">Loading entries…</p>
-    );
+    return <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">{err}</p>;
+
+  if (!posts) return <p className="font-mono text-xs text-ink-mute">Loading entries…</p>;
 
   return (
     <div>
@@ -181,13 +178,15 @@ function PostsPanel() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
-              <Link
-                to="/journal/$slug"
-                params={{ slug: p.slug }}
-                className="rounded-full bg-paper px-3.5 py-1.5 text-ink-soft shadow-2xs transition-colors hover:text-[#3D7A5A]"
-              >
-                View
-              </Link>
+              {p.visibility === "public" && (
+                <Link
+                  to="/journal/$slug"
+                  params={{ slug: p.slug }}
+                  className="rounded-full bg-paper px-3.5 py-1.5 text-ink-soft shadow-2xs transition-colors hover:text-[#3D7A5A]"
+                >
+                  View
+                </Link>
+              )}
 
               <Link
                 to="/admin/posts/$slug"
@@ -199,8 +198,7 @@ function PostsPanel() {
 
               <button
                 onClick={async () => {
-                  if (!confirm(`Delete "${p.title}"? This cannot be undone.`))
-                    return;
+                  if (!confirm(`Delete "${p.title}"? This cannot be undone.`)) return;
                   await deletePost(p.slug);
                   load();
                 }}
@@ -216,20 +214,22 @@ function PostsPanel() {
   );
 }
 
-// ---------- Topics ----------
+// ---------- Spaces ----------
 
-function TopicsPanel() {
-  const [topics, setTopics] = useState<Topic[] | null>(null);
-  const [editing, setEditing] = useState<Topic | null>(null);
+function SpacesPanel() {
+  const [spaces, setSpaces] = useState<Space[] | null>(null);
+  const [editing, setEditing] = useState<Space | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      setTopics(await fetchTopics());
+      setErr(null);
+      setSpaces(await fetchSpaces());
     } catch (e) {
-      setErr(String(e));
+      setErr(e instanceof Error ? e.message : String(e));
     }
   }, []);
+
   useEffect(() => {
     load();
   }, [load]);
@@ -242,33 +242,44 @@ function TopicsPanel() {
             {err}
           </p>
         )}
-        {!topics ? (
-          <p className="font-mono text-xs text-ink-mute">Loading spaces…</p>
+        {!spaces ? (
+          <p className="font-mono text-xs text-ink-mute">Loading Spaces…</p>
+        ) : spaces.length === 0 ? (
+          <div className="rounded-3xl bg-ink/[0.03] px-6 py-12 text-center">
+            <p className="font-display text-xl italic text-ink-soft">No Spaces yet.</p>
+          </div>
         ) : (
           <ul className="space-y-3">
-            {topics.map((t) => (
+            {spaces.map((space) => (
               <li
-                key={t.slug}
+                key={space.slug}
                 className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.03] px-5 py-4 transition-colors hover:bg-[#EFE9DF]/85"
               >
                 <div className="min-w-0">
-                  <div className="font-display text-xl text-ink">{t.name}</div>
+                  <div className="font-display text-xl text-ink">{space.name}</div>
                   <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-mute">
-                    {t.slug}
+                    {space.slug}
                   </div>
+                  {space.description && (
+                    <p className="mt-1 text-sm text-ink-soft">{space.description}</p>
+                  )}
                 </div>
                 <div className="flex shrink-0 gap-2 font-mono text-[10px] uppercase tracking-widest">
                   <button
-                    onClick={() => setEditing(t)}
+                    onClick={() => setEditing(space)}
                     className="rounded-full bg-paper px-3.5 py-1.5 text-ink shadow-2xs transition-colors hover:bg-[#D49B27]/25"
                   >
                     Edit
                   </button>
                   <button
                     onClick={async () => {
-                      if (confirm(`Delete topic ${t.name}?`)) {
-                        await deleteTopic(t.slug);
-                        load();
+                      if (!confirm(`Delete Space "${space.name}"?`)) return;
+                      try {
+                        await deleteSpace(space.slug);
+                        if (editing?.slug === space.slug) setEditing(null);
+                        await load();
+                      } catch (e) {
+                        setErr(e instanceof Error ? e.message : String(e));
                       }
                     }}
                     className="rounded-full bg-red-500/10 px-3.5 py-1.5 text-red-700 transition-colors hover:bg-red-600 hover:text-white"
@@ -282,7 +293,7 @@ function TopicsPanel() {
         )}
       </div>
 
-      <TopicEditor
+      <SpaceEditor
         key={editing?.slug ?? "new"}
         initial={editing ?? { slug: "", name: "", description: "", cover: "" }}
         onSaved={() => {
@@ -295,85 +306,84 @@ function TopicsPanel() {
   );
 }
 
-function TopicEditor({
+function SpaceEditor({
   initial,
   onSaved,
   onCancel,
 }: {
-  initial: Topic;
+  initial: Space;
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const [t, setT] = useState<Topic>(initial);
+  const [space, setSpace] = useState<Space>(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   return (
     <form
-      onSubmit={async (e) => {
-        e.preventDefault();
+      onSubmit={async (event) => {
+        event.preventDefault();
         setBusy(true);
         setErr(null);
         try {
-          await upsertTopic(t);
+          await upsertSpace({
+            ...space,
+            slug: space.slug.trim(),
+            name: space.name.trim(),
+          });
           onSaved();
-          setT({ slug: "", name: "", description: "", cover: "" });
         } catch (e) {
-          setErr(String(e));
+          setErr(e instanceof Error ? e.message : String(e));
         } finally {
           setBusy(false);
         }
       }}
       className="h-fit space-y-4 rounded-3xl bg-[#EFE9DF]/85 p-6"
     >
-      <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
-        <span>{initial.slug ? "Edit space" : "New space"}</span>
+      <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#D49B27]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
+        <span>{initial.slug ? "Edit Space" : "New Space"}</span>
       </div>
-
       <Field label="Slug">
         <input
           required
-          value={t.slug}
-          onChange={(e) => setT({ ...t, slug: e.target.value })}
+          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+          value={space.slug}
+          disabled={Boolean(initial.slug)}
+          onChange={(event) => setSpace({ ...space, slug: event.target.value })}
           className={inputCls}
         />
       </Field>
-
       <Field label="Name">
         <input
           required
-          value={t.name}
-          onChange={(e) => setT({ ...t, name: e.target.value })}
+          value={space.name}
+          onChange={(event) => setSpace({ ...space, name: event.target.value })}
           className={inputCls}
         />
       </Field>
-
       <Field label="Description">
         <textarea
-          value={t.description}
-          onChange={(e) => setT({ ...t, description: e.target.value })}
+          value={space.description}
+          onChange={(event) => setSpace({ ...space, description: event.target.value })}
           className={inputCls + " min-h-[84px] resize-none"}
         />
       </Field>
-
       <Field label="Cover image URL">
         <input
-          value={t.cover}
-          onChange={(e) => setT({ ...t, cover: e.target.value })}
+          value={space.cover}
+          onChange={(event) => setSpace({ ...space, cover: event.target.value })}
           className={inputCls}
         />
-        <ImageUploadButton onUploaded={(url) => setT({ ...t, cover: url })} />
+        <ImageUploadButton onUploaded={(url) => setSpace({ ...space, cover: url })} />
       </Field>
-
       {err && <p className="font-mono text-[11px] text-red-700">{err}</p>}
-
       <div className="flex gap-2 pt-1">
         <button
           disabled={busy}
           className="rounded-full bg-[#C2592B] px-5 py-2 font-mono text-[10px] uppercase tracking-widest text-paper shadow-2xs transition-transform hover:-translate-y-0.5 disabled:opacity-50"
         >
-          Save
+          {busy ? "Saving…" : "Save Space"}
         </button>
         {initial.slug && (
           <button
@@ -389,12 +399,222 @@ function TopicEditor({
   );
 }
 
+// ---------- Topics (nested under Spaces) ----------
+
+function TopicsPanel() {
+  const [topics, setTopics] = useState<Topic[] | null>(null);
+  const [spaces, setSpaces] = useState<Space[]>([]);
+  const [editing, setEditing] = useState<Topic | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setErr(null);
+      const [topicRows, spaceRows] = await Promise.all([
+        fetchChildTopics(),
+        fetchSpaces(),
+      ]);
+      setTopics(topicRows);
+      setSpaces(spaceRows);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return (
+    <div className="grid items-start gap-8 md:grid-cols-[1fr_340px]">
+      <div>
+        {err && (
+          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">
+            {err}
+          </p>
+        )}
+        {!topics ? (
+          <p className="font-mono text-xs text-ink-mute">Loading Topics…</p>
+        ) : topics.length === 0 ? (
+          <div className="rounded-3xl bg-ink/[0.03] px-6 py-12 text-center">
+            <p className="font-display text-xl italic text-ink-soft">No Topics yet.</p>
+            <p className="mt-2 text-sm text-ink-mute">Create a Topic and assign it to a Space.</p>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {topics.map((topic) => (
+              <li
+                key={topic.slug}
+                className="flex items-center justify-between gap-4 rounded-2xl bg-ink/[0.03] px-5 py-4 transition-colors hover:bg-[#EFE9DF]/85"
+              >
+                <div className="min-w-0">
+                  <div className="font-display text-xl text-ink">{topic.name}</div>
+                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-mute">
+                    {topic.slug}
+                  </div>
+                  <div className="mt-1 text-xs text-ink-soft">
+                    Space: {spaces.find((space) => space.slug === topic.spaceSlug)?.name ?? topic.spaceSlug}
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-2 font-mono text-[10px] uppercase tracking-widest">
+                  <button
+                    onClick={() => setEditing(topic)}
+                    className="rounded-full bg-paper px-3.5 py-1.5 text-ink shadow-2xs transition-colors hover:bg-[#D49B27]/25"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (!confirm(`Delete Topic "${topic.name}"?`)) return;
+                      try {
+                        await deleteChildTopic(topic.slug);
+                        if (editing?.slug === topic.slug) setEditing(null);
+                        await load();
+                      } catch (e) {
+                        setErr(e instanceof Error ? e.message : String(e));
+                      }
+                    }}
+                    className="rounded-full bg-red-500/10 px-3.5 py-1.5 text-red-700 transition-colors hover:bg-red-600 hover:text-white"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <TopicEditor
+        key={editing?.slug ?? "new"}
+        initial={editing ?? { slug: "", name: "", description: "", cover: "", spaceSlug: "" }}
+        spaces={spaces}
+        onSaved={() => {
+          setEditing(null);
+          load();
+        }}
+        onCancel={() => setEditing(null)}
+      />
+    </div>
+  );
+}
+
+function TopicEditor({
+  initial,
+  spaces,
+  onSaved,
+  onCancel,
+}: {
+  initial: Topic;
+  spaces: Space[];
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const [topic, setTopic] = useState<Topic>(initial);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setBusy(true);
+        setErr(null);
+        try {
+          await upsertChildTopic({
+            ...topic,
+            slug: topic.slug.trim(),
+            name: topic.name.trim(),
+            spaceSlug: topic.spaceSlug || "",
+          });
+          onSaved();
+        } catch (e) {
+          setErr(e instanceof Error ? e.message : String(e));
+        } finally {
+          setBusy(false);
+        }
+      }}
+      className="h-fit space-y-4 rounded-3xl bg-[#EFE9DF]/85 p-6"
+    >
+      <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3B6E8C]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#3B6E8C]" />
+        <span>{initial.slug ? "Edit Topic" : "New Topic"}</span>
+      </div>
+      <Field label="Parent Space">
+        <select
+          required
+          value={topic.spaceSlug ?? ""}
+          onChange={(event) => setTopic({ ...topic, spaceSlug: event.target.value })}
+          className={inputCls}
+        >
+          <option value="">Choose a Space</option>
+          {spaces.map((space) => (
+            <option key={space.slug} value={space.slug}>{space.name}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Slug">
+        <input
+          required
+          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+          value={topic.slug}
+          disabled={Boolean(initial.slug)}
+          onChange={(event) => setTopic({ ...topic, slug: event.target.value })}
+          className={inputCls}
+        />
+      </Field>
+      <Field label="Name">
+        <input
+          required
+          value={topic.name}
+          onChange={(event) => setTopic({ ...topic, name: event.target.value })}
+          className={inputCls}
+        />
+      </Field>
+      <Field label="Description">
+        <textarea
+          value={topic.description}
+          onChange={(event) => setTopic({ ...topic, description: event.target.value })}
+          className={inputCls + " min-h-[84px] resize-none"}
+        />
+      </Field>
+      <Field label="Cover image URL">
+        <input
+          value={topic.cover}
+          onChange={(event) => setTopic({ ...topic, cover: event.target.value })}
+          className={inputCls}
+        />
+        <ImageUploadButton onUploaded={(url) => setTopic({ ...topic, cover: url })} />
+      </Field>
+      {err && <p className="font-mono text-[11px] text-red-700">{err}</p>}
+      <div className="flex gap-2 pt-1">
+        <button
+          disabled={busy || spaces.length === 0}
+          className="rounded-full bg-[#3B6E8C] px-5 py-2 font-mono text-[10px] uppercase tracking-widest text-paper shadow-2xs transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+        >
+          {busy ? "Saving…" : "Save Topic"}
+        </button>
+        {initial.slug && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-full bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft shadow-2xs hover:text-ink"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+      {spaces.length === 0 && (
+        <p className="text-xs text-ink-mute">Create a Space first, then add Topics under it.</p>
+      )}
+    </form>
+  );
+}
+
 // ---------- Tags / Places ----------
 
 function TaxonomyPanel({ kind }: { kind: "tag" | "place" }) {
-  const [items, setItems] = useState<{ slug: string; name: string }[] | null>(
-    null,
-  );
+  const [items, setItems] = useState<{ slug: string; name: string }[] | null>(null);
   const [form, setForm] = useState({ slug: "", name: "" });
   const [err, setErr] = useState<string | null>(null);
 
@@ -427,9 +647,7 @@ function TaxonomyPanel({ kind }: { kind: "tag" | "place" }) {
                 className="flex items-center justify-between gap-3 rounded-2xl bg-ink/[0.03] px-4 py-3.5 transition-colors hover:bg-[#EFE9DF]/85"
               >
                 <div className="min-w-0">
-                  <div className="truncate font-display text-lg text-ink">
-                    {i.name}
-                  </div>
+                  <div className="truncate font-display text-lg text-ink">{i.name}</div>
                   <div className="truncate font-mono text-[10px] uppercase tracking-widest text-ink-mute">
                     {i.slug}
                   </div>
@@ -437,9 +655,7 @@ function TaxonomyPanel({ kind }: { kind: "tag" | "place" }) {
                 <button
                   onClick={async () => {
                     if (confirm(`Delete ${i.name}?`)) {
-                      kind === "tag"
-                        ? await deleteTag(i.slug)
-                        : await deletePlace(i.slug);
+                      kind === "tag" ? await deleteTag(i.slug) : await deletePlace(i.slug);
                       load();
                     }
                   }}
@@ -515,8 +731,7 @@ function MediaPanel() {
         .filter((f) => !f.name.endsWith("/"))
         .map((f) => ({
           name: f.name,
-          url: supabase.storage.from("media").getPublicUrl(f.name).data
-            .publicUrl,
+          url: supabase.storage.from("media").getPublicUrl(f.name).data.publicUrl,
         }));
       setFiles(rows);
     } catch (e) {
@@ -537,10 +752,8 @@ function MediaPanel() {
           </div>
           <p className="mt-1.5 text-sm text-ink-soft">
             Images stored in the{" "}
-            <code className="rounded-md bg-paper px-1.5 py-0.5 text-xs">
-              media
-            </code>{" "}
-            bucket. Click any image below to copy its public URL.
+            <code className="rounded-md bg-paper px-1.5 py-0.5 text-xs">media</code> bucket. Click
+            any image below to copy its public URL.
           </p>
         </div>
 
@@ -570,9 +783,7 @@ function MediaPanel() {
       </div>
 
       {err && (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">
-          {err}
-        </p>
+        <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">{err}</p>
       )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -617,13 +828,7 @@ function MediaPanel() {
 const inputCls =
   "w-full rounded-xl bg-paper px-3 py-2 font-sans text-sm text-ink shadow-2xs placeholder:text-ink-mute focus:outline-none focus:ring-2 focus:ring-[#C2592B]/40";
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
       <span className="block pl-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
@@ -634,11 +839,7 @@ function Field({
   );
 }
 
-export function ImageUploadButton({
-  onUploaded,
-}: {
-  onUploaded: (url: string) => void;
-}) {
+export function ImageUploadButton({ onUploaded }: { onUploaded: (url: string) => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-paper px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink shadow-2xs transition-colors hover:bg-[#D49B27]/25">

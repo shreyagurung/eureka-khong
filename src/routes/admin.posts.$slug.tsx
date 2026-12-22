@@ -1,3 +1,4 @@
+
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -5,11 +6,12 @@ import {
   fetchAllPosts,
   fetchPlaces,
   fetchPostBySlug,
+  fetchSeries,
   fetchTags,
-  fetchTopics,
+  fetchSpaces,
+  fetchChildTopics,
   parseVideoUrl,
   upsertPost,
-  uploadImage,
   type PostInput,
 } from "@/lib/cms/queries";
 import type {
@@ -17,9 +19,12 @@ import type {
   MediaImage,
   MediaVideo,
   Post,
+  Series,
+  Space,
   Topic,
 } from "@/lib/cms/types";
 import { ImageUploadButton } from "./admin.index";
+import { BlockRenderer } from "@/components/blocks/Blocks";
 
 export const Route = createFileRoute("/admin/posts/$slug")({
   component: PostEditor,
@@ -41,6 +46,9 @@ const empty: PostInput = {
     orientation: "landscape",
     aspect: "3/2",
   },
+  thumbnail: undefined,
+  spaces: [],
+  topicSlugs: [],
   topic: "",
   topics: [],
   tags: [],
@@ -51,6 +59,7 @@ const empty: PostInput = {
   status: "draft",
   body: [],
   related: [],
+  series: [],
 };
 
 function PostEditor() {
@@ -62,29 +71,39 @@ function PostEditor() {
   const [originalSlug, setOriginalSlug] = useState<string | undefined>(
     undefined,
   );
+  const [spaces, setSpaces] = useState<Space[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [seriesList, setSeriesList] = useState<Series[]>([]);
   const [tags, setTags] = useState<{ slug: string; name: string }[]>([]);
   const [places, setPlaces] = useState<{ slug: string; name: string }[]>([]);
   const [allPosts, setAllPosts] = useState<Post[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const [t, g, p, posts] = await Promise.all([
-        fetchTopics(),
+      const [spaceRows, topicRows, g, p, posts, series] = await Promise.all([
+        fetchSpaces(),
+        fetchChildTopics(),
         fetchTags(),
         fetchPlaces(),
         fetchAllPosts(),
+        fetchSeries(),
       ]);
-      setTopics(t);
+
+      setSpaces(spaceRows);
+      setTopics(topicRows);
+      setSeriesList(series);
       setTags(g);
       setPlaces(p);
       setAllPosts(posts);
+
       if (isNew) {
-        setForm(empty);
+        setForm({ ...empty });
       } else {
         const existing = await fetchPostBySlug(slug);
+
         if (existing) {
           setForm({
             slug: existing.slug,
@@ -92,6 +111,9 @@ function PostEditor() {
             date: existing.date.slice(0, 10),
             excerpt: existing.excerpt,
             cover: existing.cover,
+            thumbnail: existing.thumbnail,
+            spaces: existing.spaces ?? [],
+            topicSlugs: existing.topicSlugs ?? [],
             topic: existing.topic,
             topics: existing.topics,
             tags: existing.tags,
@@ -102,13 +124,14 @@ function PostEditor() {
             status: existing.visibility === "public" ? "published" : "draft",
             body: existing.body,
             related: existing.related,
+            series: existing.series ?? [],
           });
           setOriginalSlug(existing.slug);
         } else {
           setErr(`No post with slug "${slug}"`);
         }
       }
-    })().catch((e) => setErr(String(e)));
+    })().catch((e) => setErr(e instanceof Error ? e.message : String(e)));
   }, [slug, isNew]);
 
   const update = (patch: Partial<PostInput>) =>
@@ -116,16 +139,24 @@ function PostEditor() {
 
   const save = async (publish?: boolean) => {
     if (!form) return;
+
     setBusy(true);
     setErr(null);
+
     try {
       const final: PostInput = {
         ...form,
         status:
           publish === undefined ? form.status : publish ? "published" : "draft",
       };
+
       await upsertPost(final, originalSlug);
-      navigate({ to: "/admin/posts/$slug", params: { slug: final.slug } });
+
+      navigate({
+        to: "/admin/posts/$slug",
+        params: { slug: final.slug },
+      });
+
       setOriginalSlug(final.slug);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -137,18 +168,22 @@ function PostEditor() {
   const remove = async () => {
     if (!originalSlug) return;
     if (!confirm("Delete this entry? This cannot be undone.")) return;
+
     await deletePost(originalSlug);
     navigate({ to: "/admin" });
   };
 
-  if (err && !form)
+  if (err && !form) {
     return (
       <p className="rounded-2xl bg-red-50 px-4 py-3 font-mono text-sm text-red-700">
         {err}
       </p>
     );
-  if (!form)
+  }
+
+  if (!form) {
     return <p className="font-mono text-xs text-ink-mute">Loading editor…</p>;
+  }
 
   return (
     <div className="space-y-8 font-home-body text-ink">
@@ -167,7 +202,9 @@ function PostEditor() {
             {isNew ? (
               <>
                 New{" "}
-                <span className="font-normal italic text-[#C2592B]">entry.</span>
+                <span className="font-normal italic text-[#C2592B]">
+                  entry.
+                </span>
               </>
             ) : (
               form.title || "Untitled"
@@ -187,6 +224,15 @@ function PostEditor() {
           )}
 
           <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="rounded-full bg-[#3D7A5A]/15 px-5 py-2 font-mono text-[10px] uppercase tracking-widest text-[#26543C] shadow-2xs transition-colors hover:bg-[#3D7A5A]/25"
+          >
+            Preview
+          </button>
+
+          <button
+            type="button"
             disabled={busy}
             onClick={() => save(false)}
             className="rounded-full bg-paper px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-ink shadow-2xs transition-colors hover:bg-[#D49B27]/25 disabled:opacity-50"
@@ -195,6 +241,7 @@ function PostEditor() {
           </button>
 
           <button
+            type="button"
             disabled={busy}
             onClick={() => save(true)}
             className="rounded-full bg-[#C2592B] px-5 py-2 font-mono text-[10px] uppercase tracking-widest text-paper shadow-2xs transition-transform hover:-translate-y-0.5 disabled:opacity-50"
@@ -204,6 +251,7 @@ function PostEditor() {
 
           {!isNew && (
             <button
+              type="button"
               onClick={remove}
               className="rounded-full bg-red-500/10 px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-red-700 transition-colors hover:bg-red-600 hover:text-white"
             >
@@ -219,6 +267,7 @@ function PostEditor() {
         </p>
       )}
 
+      {/* EDITOR */}
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         {/* MAIN COLUMN */}
         <div className="min-w-0 space-y-6">
@@ -257,7 +306,7 @@ function PostEditor() {
             </Field>
           </div>
 
-          {/* COVER IMAGE CARD */}
+          {/* COVER IMAGE */}
           <fieldset className="space-y-4 rounded-3xl bg-[#EFE9DF]/70 p-6 sm:p-8">
             <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3D7A5A]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
@@ -322,6 +371,70 @@ function PostEditor() {
                   alt={form.cover.alt}
                   className="max-h-52 w-full rounded-xl object-cover"
                 />
+              </div>
+            )}
+          </fieldset>
+
+          {/* THUMBNAIL IMAGE */}
+          <fieldset className="space-y-4 rounded-3xl bg-[#EFE9DF]/70 p-6 sm:p-8">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3D7A5A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
+              <span>Thumbnail image</span>
+            </div>
+
+            <p className="font-sans text-xs leading-relaxed text-ink-soft">
+              Used on journal cards and listings. If left empty, the cover image
+              will be used.
+            </p>
+
+            <Field label="Thumbnail URL">
+              <input
+                value={form.thumbnail?.src ?? ""}
+                onChange={(e) =>
+                  update({
+                    thumbnail: e.target.value
+                      ? {
+                          ...(form.thumbnail ?? form.cover),
+                          type: "image",
+                          id: form.thumbnail?.id ?? "thumbnail",
+                          src: e.target.value,
+                          alt: form.thumbnail?.alt ?? form.title,
+                        }
+                      : undefined,
+                  })
+                }
+                className={inputCls}
+              />
+
+              <ImageUploadButton
+                onUploaded={(url) =>
+                  update({
+                    thumbnail: {
+                      ...(form.thumbnail ?? form.cover),
+                      type: "image",
+                      id: form.thumbnail?.id ?? "thumbnail",
+                      src: url,
+                      alt: form.thumbnail?.alt ?? form.title,
+                    },
+                  })
+                }
+              />
+            </Field>
+
+            {form.thumbnail?.src && (
+              <div className="overflow-hidden rounded-2xl bg-paper p-2 shadow-2xs">
+                <img
+                  src={form.thumbnail.src}
+                  alt={form.thumbnail.alt}
+                  className="max-h-52 w-full rounded-xl object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => update({ thumbnail: undefined })}
+                  className="mt-2 rounded-full bg-red-500/10 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-red-700"
+                >
+                  Remove thumbnail
+                </button>
               </div>
             )}
           </fieldset>
@@ -418,34 +531,91 @@ function PostEditor() {
             </div>
           </div>
 
-          {/* SPACES (TOPICS) */}
+          {/* SPACES */}
           <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
             <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#D49B27]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
-              <span>Primary space</span>
+              <span>Spaces</span>
             </div>
 
-            <select
-              value={form.topic}
-              onChange={(e) => update({ topic: e.target.value })}
-              className={inputCls}
-            >
-              <option value="">—</option>
-              {topics.map((t) => (
-                <option key={t.slug} value={t.slug}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-
-            <div className="pt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-              Additional spaces
-            </div>
             <MultiPick
-              options={topics.map((t) => ({ value: t.slug, label: t.name }))}
-              value={form.topics}
-              onChange={(v) => update({ topics: v })}
+              options={spaces.map((space) => ({
+                value: space.slug,
+                label: space.name,
+              }))}
+              value={form.spaces ?? []}
+              onChange={(selected) => {
+                const allowedTopics = topics
+                  .filter((topic) => selected.includes(topic.spaceSlug ?? ""))
+                  .map((topic) => topic.slug);
+                update({
+                  spaces: selected,
+                  topicSlugs: (form.topicSlugs ?? []).filter((slug) =>
+                    allowedTopics.includes(slug),
+                  ),
+                  // Keep legacy fields in sync until the remaining public
+                  // pages have been moved to the new taxonomy.
+                  topic: selected[0] ?? "",
+                  topics: selected.slice(1),
+                });
+              }}
             />
+            <p className="font-mono text-[10px] text-ink-mute">
+              A post can belong to more than one Space.
+            </p>
+          </div>
+
+          {/* TOPICS */}
+          <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3B6E8C]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3B6E8C]" />
+              <span>Topics</span>
+            </div>
+
+            <MultiPick
+              options={topics
+                .filter((topic) =>
+                  (form.spaces ?? []).includes(topic.spaceSlug ?? ""),
+                )
+                .map((topic) => {
+                  const parent = spaces.find(
+                    (space) => space.slug === topic.spaceSlug,
+                  );
+                  return {
+                    value: topic.slug,
+                    label: parent
+                      ? `${topic.name} · ${parent.name}`
+                      : topic.name,
+                  };
+                })}
+              value={form.topicSlugs ?? []}
+              onChange={(selected) => update({ topicSlugs: selected })}
+            />
+            <p className="font-mono text-[10px] text-ink-mute">
+              Choose Spaces first. Topics are grouped under their parent Space.
+            </p>
+          </div>
+
+          {/* SERIES */}
+          <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#3B6E8C]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3B6E8C]" />
+              <span>Series</span>
+            </div>
+
+            <MultiPick
+              options={seriesList.map((item) => ({
+                value: item.slug,
+                label: item.name,
+              }))}
+              value={form.series ?? []}
+              onChange={(v) => update({ series: v })}
+            />
+
+            <p className="font-mono text-[10px] text-ink-mute">
+              A post can belong to more than one series. Manage series from the
+              dashboard.
+            </p>
           </div>
 
           {/* TAGS */}
@@ -460,6 +630,7 @@ function PostEditor() {
               value={form.tags}
               onChange={(v) => update({ tags: v })}
             />
+
             <p className="font-mono text-[10px] text-ink-mute">
               Manage tags from the dashboard.
             </p>
@@ -482,6 +653,119 @@ function PostEditor() {
           </div>
         </aside>
       </div>
+
+      {/* PREVIEW OVERLAY */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-paper">
+          {/* PREVIEW BAR */}
+          <div className="sticky top-0 z-50 flex items-center justify-between gap-4 bg-[#C2592B] px-5 py-3 text-paper shadow-md">
+            <span className="font-mono text-[10px] uppercase tracking-widest">
+              Preview mode · {form.status}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(false)}
+              className="rounded-full bg-paper px-5 py-2 font-mono text-[10px] uppercase tracking-widest text-ink transition-colors hover:bg-[#EFE9DF]"
+            >
+              ✕ Close preview
+            </button>
+          </div>
+
+          {/* ARTICLE HEADER */}
+          <header className="mx-auto max-w-7xl px-6 pt-10 md:pt-14">
+            <div className="rounded-[2.25rem] bg-[#EFE9DF]/80 p-6 sm:p-10 md:p-14">
+              <div className="grid items-end gap-8 md:grid-cols-12">
+                <div className="md:col-span-8">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
+                    {form.format}
+                    {form.place ? ` · ${form.place}` : ""}
+                  </span>
+
+                  <h1 className="mt-5 text-balance font-display text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">
+                    {form.title || "Untitled"}
+                  </h1>
+                </div>
+
+                <div className="flex flex-wrap gap-2 md:col-span-4 md:flex-col md:items-end md:text-right">
+                  <span className="rounded-full bg-paper px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft shadow-2xs">
+                    {new Date(form.date).toLocaleDateString("en-GB", {
+                      day: "2-digit",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </span>
+
+                  <span className="rounded-full bg-paper/75 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-mute">
+                    {form.readingTime} min read
+                  </span>
+                </div>
+              </div>
+
+              {form.cover.src && (
+                <div className="mt-8">
+                  <div className="aspect-[16/9] overflow-hidden rounded-3xl bg-[#E8E2D5] shadow-sm">
+                    <img
+                      src={form.cover.src}
+                      alt={form.cover.alt}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  {form.cover.caption && (
+                    <p className="mt-3 px-2 font-mono text-[11px] italic tracking-wide text-ink-soft">
+                      {form.cover.caption}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {form.excerpt && (
+                <div className="mt-8 max-w-3xl">
+                  <p className="font-display text-2xl italic leading-[1.35] text-ink/85 md:text-3xl">
+                    {form.excerpt}
+                  </p>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* ARTICLE BODY */}
+          <article className="mx-auto max-w-5xl px-6 py-14 md:py-20">
+            <BlockRenderer blocks={form.body} />
+          </article>
+
+          {/* TAGS */}
+          {form.tags.length > 0 && (
+            <section className="mx-auto mb-14 max-w-3xl px-6">
+              <div className="flex flex-wrap items-center gap-2.5 rounded-3xl bg-ink/[0.035] px-6 py-5">
+                <span className="mr-1 font-mono text-[10px] uppercase tracking-widest text-ink-mute">
+                  Tagged
+                </span>
+
+                {form.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full bg-paper px-3.5 py-1 font-mono text-[11px] text-ink-soft shadow-2xs"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div className="pb-16 text-center">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(false)}
+              className="rounded-full bg-[#C2592B] px-6 py-3 font-mono text-[10px] uppercase tracking-widest text-paper"
+            >
+              ← Back to editor
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -513,10 +797,12 @@ function MultiPick({
   onChange: (v: string[]) => void;
 }) {
   const set = new Set(value);
+
   return (
     <div className="flex max-h-48 flex-wrap gap-1.5 overflow-auto">
       {options.map((o) => {
         const active = set.has(o.value);
+
         return (
           <button
             type="button"
@@ -537,6 +823,7 @@ function MultiPick({
           </button>
         );
       })}
+
       {options.length === 0 && (
         <span className="font-mono text-[10px] text-ink-mute">
           None available
@@ -564,6 +851,7 @@ const BLOCK_TYPES: { type: ContentBlock["type"]; label: string }[] = [
 
 function newBlock(type: ContentBlock["type"]): ContentBlock {
   const id = crypto.randomUUID();
+
   switch (type) {
     case "text":
       return { type, id, body: "" };
@@ -625,13 +913,18 @@ function BlocksEditor({
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= blocks.length) return;
+
     const next = [...blocks];
     [next[i], next[j]] = [next[j], next[i]];
     onChange(next);
   };
-  const remove = (i: number) => onChange(blocks.filter((_, k) => k !== i));
+
+  const remove = (i: number) =>
+    onChange(blocks.filter((_, k) => k !== i));
+
   const update = (i: number, b: ContentBlock) =>
     onChange(blocks.map((x, k) => (k === i ? b : x)));
+
   const add = (t: ContentBlock["type"]) => {
     onChange([...blocks, newBlock(t)]);
     setAdding(false);
@@ -742,8 +1035,15 @@ function BlockFields({
             onChange={(e) => onChange({ ...block, body: e.target.value })}
             className={inputCls + " min-h-[100px]"}
           />
+          {block.type === "text" && (
+            <p className="mt-2 text-xs text-ink-mute">
+              To add a link, use [link text](https://example.com). Example:
+              [Read more](https://example.com)
+            </p>
+          )}
         </Field>
       );
+
     case "reflection":
       return (
         <>
@@ -763,6 +1063,7 @@ function BlockFields({
           </Field>
         </>
       );
+
     case "quote":
       return (
         <>
@@ -782,12 +1083,14 @@ function BlockFields({
           </Field>
         </>
       );
+
     case "divider":
       return (
         <p className="font-mono text-[10px] text-ink-mute">
           A soft visual pause between sections.
         </p>
       );
+
     case "link":
       return (
         <>
@@ -814,6 +1117,7 @@ function BlockFields({
           </Field>
         </>
       );
+
     case "image":
       return (
         <ImageFields
@@ -821,15 +1125,14 @@ function BlockFields({
           onChange={(image) => onChange({ ...block, image })}
         />
       );
+
     case "image-grid":
       return (
         <>
           <Field label="Caption">
             <input
               value={block.caption ?? ""}
-              onChange={(e) =>
-                onChange({ ...block, caption: e.target.value })
-              }
+              onChange={(e) => onChange({ ...block, caption: e.target.value })}
               className={inputCls}
             />
           </Field>
@@ -842,6 +1145,7 @@ function BlockFields({
           />
         </>
       );
+
     case "video-landscape":
       return (
         <VideoFields
@@ -850,15 +1154,14 @@ function BlockFields({
           onChange={(video) => onChange({ ...block, video })}
         />
       );
+
     case "video-grid-portrait":
       return (
         <>
           <Field label="Caption">
             <input
               value={block.caption ?? ""}
-              onChange={(e) =>
-                onChange({ ...block, caption: e.target.value })
-              }
+              onChange={(e) => onChange({ ...block, caption: e.target.value })}
               className={inputCls}
             />
           </Field>
@@ -893,6 +1196,7 @@ function ImageFields({
           onUploaded={(url) => onChange({ ...image, src: url })}
         />
       </Field>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Alt text">
           <input
@@ -901,6 +1205,7 @@ function ImageFields({
             className={inputCls}
           />
         </Field>
+
         <Field label="Orientation">
           <select
             value={image.orientation}
@@ -917,6 +1222,7 @@ function ImageFields({
             <option value="square">square</option>
           </select>
         </Field>
+
         <Field label="Caption">
           <input
             value={image.caption ?? ""}
@@ -924,6 +1230,7 @@ function ImageFields({
             className={inputCls}
           />
         </Field>
+
         <Field label="Credit">
           <input
             value={image.credit ?? ""}
@@ -932,6 +1239,7 @@ function ImageFields({
           />
         </Field>
       </div>
+
       {image.src && (
         <div className="w-fit overflow-hidden rounded-xl bg-paper p-1.5 shadow-2xs">
           <img
@@ -955,6 +1263,7 @@ function VideoFields({
   onChange: (v: MediaVideo) => void;
 }) {
   const [url, setUrl] = useState("");
+
   return (
     <div className="space-y-3">
       <Field label="Paste YouTube / YouTube Shorts / Vimeo URL">
@@ -969,13 +1278,16 @@ function VideoFields({
             type="button"
             onClick={() => {
               const parsed = parseVideoUrl(url);
-              if (parsed)
+
+              if (parsed) {
                 onChange({
                   ...video,
                   source: parsed.source,
                   videoId: parsed.videoId,
                   orientation,
                 });
+              }
+
               setUrl("");
             }}
             className="shrink-0 rounded-full bg-ink px-4 py-2 font-mono text-[10px] uppercase tracking-widest text-paper transition-colors hover:bg-[#C2592B]"
@@ -984,6 +1296,7 @@ function VideoFields({
           </button>
         </div>
       </Field>
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Source">
           <select
@@ -1001,6 +1314,7 @@ function VideoFields({
             <option value="vimeo">vimeo</option>
           </select>
         </Field>
+
         <Field label="Video ID">
           <input
             value={video.videoId}
@@ -1008,6 +1322,7 @@ function VideoFields({
             className={inputCls}
           />
         </Field>
+
         <Field label="Alt text">
           <input
             value={video.alt}
@@ -1015,6 +1330,7 @@ function VideoFields({
             className={inputCls}
           />
         </Field>
+
         <Field label="Duration (e.g. 1:23)">
           <input
             value={video.duration ?? ""}
@@ -1023,6 +1339,7 @@ function VideoFields({
           />
         </Field>
       </div>
+
       <Field label="Custom thumbnail URL">
         <input
           value={video.thumbnail}
@@ -1033,6 +1350,7 @@ function VideoFields({
           onUploaded={(u) => onChange({ ...video, thumbnail: u })}
         />
       </Field>
+
       <Field label="Caption">
         <input
           value={video.caption ?? ""}
@@ -1040,6 +1358,7 @@ function VideoFields({
           className={inputCls}
         />
       </Field>
+
       {video.thumbnail && (
         <div className="w-fit overflow-hidden rounded-xl bg-paper p-1.5 shadow-2xs">
           <img
@@ -1065,11 +1384,15 @@ function MediaListEditor({
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir;
     if (j < 0 || j >= items.length) return;
+
     const next = [...items];
     [next[i], next[j]] = [next[j], next[i]];
     onChange(next);
   };
-  const remove = (i: number) => onChange(items.filter((_, k) => k !== i));
+
+  const remove = (i: number) =>
+    onChange(items.filter((_, k) => k !== i));
+
   const addImage = () =>
     onChange([
       ...items,
@@ -1082,6 +1405,7 @@ function MediaListEditor({
         aspect: "3/2",
       },
     ] as MediaImage[]);
+
   const addVideo = () =>
     onChange([
       ...items,
@@ -1108,6 +1432,7 @@ function MediaListEditor({
               <span className="font-mono text-[10px] uppercase tracking-widest text-ink-mute">
                 #{i + 1}
               </span>
+
               <div className="flex gap-1.5 font-mono text-[10px]">
                 <button
                   type="button"
@@ -1132,6 +1457,7 @@ function MediaListEditor({
                 </button>
               </div>
             </div>
+
             {it.type === "image" ? (
               <ImageFields
                 image={it}
@@ -1151,6 +1477,7 @@ function MediaListEditor({
           </div>
         ))}
       </div>
+
       <button
         type="button"
         onClick={kind === "image" ? addImage : addVideo}

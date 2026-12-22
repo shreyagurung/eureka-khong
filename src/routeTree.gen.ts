@@ -18,9 +18,13 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VisualsRouteImport } from './routes/visuals'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as JournalSlugRouteImport } from './routes/journal_.$slug'
+import { Route as SeriesIndexRouteImport } from './routes/series.index'
+import { Route as SeriesSlugRouteImport } from './routes/series.$slug'
 import { Route as TopicsIndexRouteImport } from './routes/topics.index'
 import { Route as TopicsSlugRouteImport } from './routes/topics.$slug'
 import { Route as AdminPostsSlugRouteImport } from './routes/admin.posts.$slug'
+import { Route as TopicsSlugTopicSlugRouteImport } from './routes/topics.$slug.$topicSlug'
+import { Route as AdminPostsSlugPreviewRouteImport } from './routes/admin.posts.$slug.preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -67,6 +71,16 @@ const JournalSlugRoute = JournalSlugRouteImport.update({
   path: '/journal/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SeriesIndexRoute = SeriesIndexRouteImport.update({
+  id: '/series/',
+  path: '/series/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SeriesSlugRoute = SeriesSlugRouteImport.update({
+  id: '/series/$slug',
+  path: '/series/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TopicsIndexRoute = TopicsIndexRouteImport.update({
   id: '/topics/',
   path: '/topics/',
@@ -82,6 +96,16 @@ const AdminPostsSlugRoute = AdminPostsSlugRouteImport.update({
   path: '/posts/$slug',
   getParentRoute: () => AdminRoute,
 } as any)
+const TopicsSlugTopicSlugRoute = TopicsSlugTopicSlugRouteImport.update({
+  id: '/$topicSlug',
+  path: '/$topicSlug',
+  getParentRoute: () => TopicsSlugRoute,
+} as any)
+const AdminPostsSlugPreviewRoute = AdminPostsSlugPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => AdminPostsSlugRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -92,10 +116,14 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/visuals': typeof VisualsRoute
   '/journal/$slug': typeof JournalSlugRoute
-  '/topics/$slug': typeof TopicsSlugRoute
+  '/series/$slug': typeof SeriesSlugRoute
+  '/topics/$slug': typeof TopicsSlugRouteWithChildren
   '/admin/': typeof AdminIndexRoute
+  '/series/': typeof SeriesIndexRoute
   '/topics/': typeof TopicsIndexRoute
-  '/admin/posts/$slug': typeof AdminPostsSlugRoute
+  '/admin/posts/$slug': typeof AdminPostsSlugRouteWithChildren
+  '/topics/$slug/$topicSlug': typeof TopicsSlugTopicSlugRoute
+  '/admin/posts/$slug/preview': typeof AdminPostsSlugPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -105,10 +133,14 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/visuals': typeof VisualsRoute
   '/journal/$slug': typeof JournalSlugRoute
-  '/topics/$slug': typeof TopicsSlugRoute
+  '/series/$slug': typeof SeriesSlugRoute
+  '/topics/$slug': typeof TopicsSlugRouteWithChildren
   '/admin': typeof AdminIndexRoute
+  '/series': typeof SeriesIndexRoute
   '/topics': typeof TopicsIndexRoute
-  '/admin/posts/$slug': typeof AdminPostsSlugRoute
+  '/admin/posts/$slug': typeof AdminPostsSlugRouteWithChildren
+  '/topics/$slug/$topicSlug': typeof TopicsSlugTopicSlugRoute
+  '/admin/posts/$slug/preview': typeof AdminPostsSlugPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -120,10 +152,14 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/visuals': typeof VisualsRoute
   '/journal_/$slug': typeof JournalSlugRoute
-  '/topics/$slug': typeof TopicsSlugRoute
+  '/series/$slug': typeof SeriesSlugRoute
+  '/topics/$slug': typeof TopicsSlugRouteWithChildren
   '/admin/': typeof AdminIndexRoute
+  '/series/': typeof SeriesIndexRoute
   '/topics/': typeof TopicsIndexRoute
-  '/admin/posts/$slug': typeof AdminPostsSlugRoute
+  '/admin/posts/$slug': typeof AdminPostsSlugRouteWithChildren
+  '/topics/$slug/$topicSlug': typeof TopicsSlugTopicSlugRoute
+  '/admin/posts/$slug/preview': typeof AdminPostsSlugPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -136,10 +172,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/visuals'
     | '/journal/$slug'
+    | '/series/$slug'
     | '/topics/$slug'
     | '/admin/'
+    | '/series/'
     | '/topics/'
     | '/admin/posts/$slug'
+    | '/topics/$slug/$topicSlug'
+    | '/admin/posts/$slug/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -149,10 +189,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/visuals'
     | '/journal/$slug'
+    | '/series/$slug'
     | '/topics/$slug'
     | '/admin'
+    | '/series'
     | '/topics'
     | '/admin/posts/$slug'
+    | '/topics/$slug/$topicSlug'
+    | '/admin/posts/$slug/preview'
   id:
     | '__root__'
     | '/'
@@ -163,10 +207,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/visuals'
     | '/journal_/$slug'
+    | '/series/$slug'
     | '/topics/$slug'
     | '/admin/'
+    | '/series/'
     | '/topics/'
     | '/admin/posts/$slug'
+    | '/topics/$slug/$topicSlug'
+    | '/admin/posts/$slug/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -178,7 +226,9 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VisualsRoute: typeof VisualsRoute
   JournalSlugRoute: typeof JournalSlugRoute
-  TopicsSlugRoute: typeof TopicsSlugRoute
+  SeriesSlugRoute: typeof SeriesSlugRoute
+  TopicsSlugRoute: typeof TopicsSlugRouteWithChildren
+  SeriesIndexRoute: typeof SeriesIndexRoute
   TopicsIndexRoute: typeof TopicsIndexRoute
 }
 
@@ -247,6 +297,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/series/': {
+      id: '/series/'
+      path: '/series'
+      fullPath: '/series/'
+      preLoaderRoute: typeof SeriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/series/$slug': {
+      id: '/series/$slug'
+      path: '/series/$slug'
+      fullPath: '/series/$slug'
+      preLoaderRoute: typeof SeriesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/topics/': {
       id: '/topics/'
       path: '/topics'
@@ -268,20 +332,58 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPostsSlugRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/topics/$slug/$topicSlug': {
+      id: '/topics/$slug/$topicSlug'
+      path: '/$topicSlug'
+      fullPath: '/topics/$slug/$topicSlug'
+      preLoaderRoute: typeof TopicsSlugTopicSlugRouteImport
+      parentRoute: typeof TopicsSlugRoute
+    }
+    '/admin/posts/$slug/preview': {
+      id: '/admin/posts/$slug/preview'
+      path: '/preview'
+      fullPath: '/admin/posts/$slug/preview'
+      preLoaderRoute: typeof AdminPostsSlugPreviewRouteImport
+      parentRoute: typeof AdminPostsSlugRoute
+    }
   }
 }
 
+interface AdminPostsSlugRouteChildren {
+  AdminPostsSlugPreviewRoute: typeof AdminPostsSlugPreviewRoute
+}
+
+const AdminPostsSlugRouteChildren: AdminPostsSlugRouteChildren = {
+  AdminPostsSlugPreviewRoute: AdminPostsSlugPreviewRoute,
+}
+
+const AdminPostsSlugRouteWithChildren = AdminPostsSlugRoute._addFileChildren(
+  AdminPostsSlugRouteChildren,
+)
+
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
-  AdminPostsSlugRoute: typeof AdminPostsSlugRoute
+  AdminPostsSlugRoute: typeof AdminPostsSlugRouteWithChildren
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
-  AdminPostsSlugRoute: AdminPostsSlugRoute,
+  AdminPostsSlugRoute: AdminPostsSlugRouteWithChildren,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface TopicsSlugRouteChildren {
+  TopicsSlugTopicSlugRoute: typeof TopicsSlugTopicSlugRoute
+}
+
+const TopicsSlugRouteChildren: TopicsSlugRouteChildren = {
+  TopicsSlugTopicSlugRoute: TopicsSlugTopicSlugRoute,
+}
+
+const TopicsSlugRouteWithChildren = TopicsSlugRoute._addFileChildren(
+  TopicsSlugRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -292,7 +394,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VisualsRoute: VisualsRoute,
   JournalSlugRoute: JournalSlugRoute,
-  TopicsSlugRoute: TopicsSlugRoute,
+  SeriesSlugRoute: SeriesSlugRoute,
+  TopicsSlugRoute: TopicsSlugRouteWithChildren,
+  SeriesIndexRoute: SeriesIndexRoute,
   TopicsIndexRoute: TopicsIndexRoute,
 }
 export const routeTree = rootRouteImport

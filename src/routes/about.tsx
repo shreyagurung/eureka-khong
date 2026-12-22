@@ -28,6 +28,39 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
+const SLAMBOOK_PROMPTS = [
+  {
+    prompt: "Currently working on",
+    answer: "Project Potential & untangling social-ecological systems",
+    dotColor: "bg-[#C2592B]",
+  },
+  {
+    prompt: "A question I sit with",
+    answer: "What else is there — and how do we build with more congruity?",
+    dotColor: "bg-[#3D7A5A]",
+  },
+  {
+    prompt: "Working style",
+    answer: "Thoughtful drafts, honest conversations, slow mornings",
+    dotColor: "bg-[#D49B27]",
+  },
+  {
+    prompt: "What energizes me",
+    answer: "Fieldwork, impromptu plans, spaces where people feel at ease",
+    dotColor: "bg-[#3B6E8C]",
+  },
+  {
+    prompt: "Pet peeve at work",
+    answer: "Pretending personal life and professional work are separate",
+    dotColor: "bg-[#C2592B]",
+  },
+  {
+    prompt: "Happy place",
+    answer: "Somewhere quiet with a notebook and no rush to conclude",
+    dotColor: "bg-[#3D7A5A]",
+  },
+];
+
 function AboutPage() {
   return (
     <div className="min-h-screen bg-paper font-home-body text-ink selection:bg-[#D49B27]/30">
@@ -41,7 +74,7 @@ function AboutPage() {
             <div className="animate-reveal md:col-span-7">
               <span className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/12 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#C2592B]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
-                About Eureka
+                About Eureka · Page 01
               </span>
 
               <h1 className="mt-6 font-display text-5xl leading-[1.05] tracking-tight text-ink sm:text-6xl md:text-7xl">
@@ -58,9 +91,15 @@ function AboutPage() {
               </p>
             </div>
 
-            {/* EUREKA PHOTO */}
+            {/* EUREKA PHOTO (Taped Polaroid-lite feel) */}
             <div className="md:col-span-5">
-              <div className="rounded-3xl bg-paper p-3 shadow-sm">
+              <div className="relative rounded-3xl bg-paper p-3 shadow-sm transition-transform duration-500 md:rotate-[1.5deg] md:hover:rotate-0">
+                {/* Subtle masking tape strip */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 -rotate-2 rounded-sm bg-[#D49B27]/25 backdrop-blur-[1px]"
+                />
+
                 <div className="aspect-[4/4.5] overflow-hidden rounded-2xl bg-[#E8E2D5]">
                   <img
                     src="/images/eureka-about.jpg"
@@ -83,11 +122,16 @@ function AboutPage() {
         </header>
 
         {/* INTRODUCTION */}
-        <section className="mx-auto max-w-7xl px-6 pb-20 md:pb-28">
+        <section className="mx-auto max-w-7xl px-6 pb-20 md:pb-24">
           <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-12 md:gap-14">
-            {/* SIDEBAR / FIELD NOTES */}
+            {/* SIDEBAR / SLAMBOOK BASICS */}
             <aside className="space-y-4 md:sticky md:top-28 md:col-span-4">
               <div className="space-y-3 rounded-3xl bg-ink/[0.035] p-6">
+                <div className="mb-1 flex items-center justify-between px-1 font-mono text-[9px] uppercase tracking-widest text-ink-mute">
+                  <span>Quick Facts</span>
+                  <span>No. 01</span>
+                </div>
+
                 <Meta
                   label="Name"
                   value="Eureka Khong"
@@ -270,6 +314,49 @@ function AboutPage() {
           </div>
         </section>
 
+        {/* GET TO KNOW ME */}
+        <section className="mx-auto max-w-7xl px-6 pb-20 md:pb-24">
+          <div className="rounded-[2.25rem] bg-[#EFE9DF]/80 p-6 sm:p-10 md:p-12">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#D49B27]/20 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#7A5408]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
+                  A few notes
+                </span>
+                <h2 className="mt-4 font-display text-3xl text-ink md:text-4xl">
+                  Get to know{" "}
+                  <span className="font-normal italic text-[#C2592B]">
+                    me.
+                  </span>
+                </h2>
+              </div>
+
+              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                Updated · Dec 2026
+              </span>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {SLAMBOOK_PROMPTS.map((item) => (
+                <div
+                  key={item.prompt}
+                  className="rounded-2xl bg-paper p-5 shadow-2xs"
+                >
+                  <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-widest text-ink-mute">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${item.dotColor}`}
+                    />
+                    <span>{item.prompt}</span>
+                  </div>
+                  <p className="mt-2.5 border-b border-dashed border-ink/20 pb-2 font-display text-lg italic leading-snug text-ink/90">
+                    {item.answer}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* JOURNAL TRANSITION */}
         <section className="mx-auto max-w-7xl px-6 pb-8">
           <div className="flex flex-col justify-between gap-6 rounded-[2rem] bg-[#EFE9DF]/85 p-8 sm:flex-row sm:items-center md:px-12 md:py-10">
@@ -329,7 +416,7 @@ function Meta({
           <span>↗</span>
         </a>
       ) : (
-        <div className="mt-1.5 font-display text-lg leading-snug text-ink">
+        <div className="mt-1.5 border-b border-dashed border-ink/20 pb-1.5 font-display text-lg leading-snug text-ink">
           {value}
         </div>
       )}

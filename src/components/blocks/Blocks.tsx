@@ -1,5 +1,51 @@
-import type { ContentBlock } from "@/lib/cms/types";
+import type { ContentBlock, Orientation } from "@/lib/cms/types";
+import { Fragment } from "react";
 import { PortraitVideoGrid, LandscapeVideo } from "../media/VideoGrid";
+
+function renderInlineLinks(text: string) {
+  const parts = [];
+  const pattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+
+    parts.push(
+      <a
+        key={`link-${key++}`}
+        href={match[2]}
+        className="text-accent underline underline-offset-4 decoration-accent/50 hover:decoration-accent"
+        target={match[2].startsWith("http") ? "_blank" : undefined}
+        rel={match[2].startsWith("http") ? "noreferrer" : undefined}
+      >
+        {match[1]}
+      </a>
+    );
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts.map((part, index) => <Fragment key={index}>{part}</Fragment>);
+}
+
+function orientationClass(orientation: Orientation): string {
+  switch (orientation) {
+    case "portrait":
+      return "aspect-[3/4]";
+    case "square":
+      return "aspect-square";
+    case "landscape":
+    default:
+      return "aspect-[4/3]";
+  }
+}
 
 export function BlockRenderer({ blocks }: { blocks: ContentBlock[] }) {
   return (
@@ -17,7 +63,7 @@ function Block({ block }: { block: ContentBlock }) {
       return (
         <div className="mx-auto max-w-[68ch]">
           <p className="text-lg leading-[1.7] text-ink/90 text-pretty whitespace-pre-line">
-            {block.body}
+            {renderInlineLinks(block.body)}
           </p>
         </div>
       );
@@ -71,8 +117,16 @@ function Block({ block }: { block: ContentBlock }) {
         <div className="mx-auto max-w-6xl">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
             {block.images.map((i) => (
-              <figure key={i.id} className="bg-secondary ring-1 ring-rule overflow-hidden">
-                <img src={i.src} alt={i.alt} loading="lazy" className="w-full h-auto block" />
+              <figure
+                key={i.id}
+                className={`bg-secondary ring-1 ring-rule overflow-hidden ${orientationClass(i.orientation)}`}
+              >
+                <img
+                  src={i.src}
+                  alt={i.alt}
+                  loading="lazy"
+                  className="w-full h-full object-cover block"
+                />
               </figure>
             ))}
           </div>

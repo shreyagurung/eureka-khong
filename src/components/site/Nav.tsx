@@ -4,6 +4,7 @@ import { useState } from "react";
 const links = [
   { to: "/about", label: "About" },
   { to: "/journal", label: "Blog" },
+  { to: "/series", label: "Series" },
   { to: "/visuals", label: "Assets" },
   { to: "/contact", label: "Contact" },
 ] as const;

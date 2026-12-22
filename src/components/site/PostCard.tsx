@@ -50,8 +50,8 @@ export function PostCardLarge({ post }: { post: Post }) {
     >
       <div className="aspect-[3/2] overflow-hidden rounded-2xl bg-[#E8E2D5] shadow-sm">
         <img
-          src={post.cover.src}
-          alt={post.cover.alt}
+          src={post.thumbnail?.src || post.cover.src}
+          alt={post.thumbnail?.alt || post.cover.alt}
           loading="lazy"
           onError={(e) => {
             e.currentTarget.style.display = "none";
@@ -88,8 +88,8 @@ export function PostCardSmall({ post }: { post: Post }) {
     >
       <div className="aspect-[4/5] overflow-hidden rounded-2xl bg-[#E8E2D5] shadow-sm">
         <img
-          src={post.cover.src}
-          alt={post.cover.alt}
+          src={post.thumbnail?.src || post.cover.src}
+          alt={post.thumbnail?.alt || post.cover.alt}
           loading="lazy"
           onError={(e) => {
             e.currentTarget.style.display = "none";

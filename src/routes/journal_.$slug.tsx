@@ -7,9 +7,11 @@ import {
   fetchPostBySlug,
   fetchPostsBySlugs,
   fetchPublishedPosts,
-  fetchTopicBySlug,
+  fetchSpaces,
+  fetchChildTopics,
+  fetchSeries,
 } from "@/lib/cms/queries";
-import type { Post, Topic } from "@/lib/cms/types";
+import type { Post, Space, Topic, Series } from "@/lib/cms/types";
 
 export const Route = createFileRoute("/journal_/$slug")({
   loader: async ({
@@ -19,15 +21,29 @@ export const Route = createFileRoute("/journal_/$slug")({
     related: Post[];
     prev?: { slug: string; title: string };
     next?: { slug: string; title: string };
-    mainTopic: Topic | null;
+    assignedSpaces: Space[];
+    assignedTopics: Topic[];
+    assignedSeries: Series[];
   }> => {
     const post = await fetchPostBySlug(params.slug);
     if (!post || post.visibility !== "public") throw notFound();
-    const [all, related, mainTopic] = await Promise.all([
+    const [all, related, spaces, topics, series] = await Promise.all([
       fetchPublishedPosts(),
       fetchPostsBySlugs(post.related ?? []),
-      post.topic ? fetchTopicBySlug(post.topic) : Promise.resolve(null),
+      fetchSpaces(),
+      fetchChildTopics(),
+      fetchSeries(),
     ]);
+
+    const assignedSpaces = spaces.filter((space) =>
+      post.spaces?.includes(space.slug),
+    );
+    const assignedTopics = topics.filter(
+      (topic) => Boolean(topic.spaceSlug) && post.topicSlugs?.includes(topic.slug),
+    );
+    const assignedSeries = series.filter((item) =>
+      post.series?.includes(item.slug),
+    );
     const sorted = [...all].sort((a, b) => +new Date(a.date) - +new Date(b.date));
     const idx = sorted.findIndex((p) => p.slug === post.slug);
     const prev = idx > 0 ? sorted[idx - 1] : undefined;
@@ -37,7 +53,9 @@ export const Route = createFileRoute("/journal_/$slug")({
       related,
       prev: prev ? { slug: prev.slug, title: prev.title } : undefined,
       next: next ? { slug: next.slug, title: next.title } : undefined,
-      mainTopic,
+      assignedSpaces,
+      assignedTopics,
+      assignedSeries,
     };
   },
   head: ({ loaderData }) => {
@@ -80,7 +98,9 @@ export const Route = createFileRoute("/journal_/$slug")({
         <h1 className="font-display text-3xl italic">
           This entry didn't open.
         </h1>
-        <p className="mt-3 font-mono text-xs text-ink-soft">{error.message}</p>
+        <p className="mt-3 font-mono text-xs text-ink-soft">
+  {error instanceof Error ? error.message : String(error)}
+</p>
       </div>
     </div>
   ),
@@ -88,12 +108,22 @@ export const Route = createFileRoute("/journal_/$slug")({
 });
 
 function PostPage() {
-  const { post, related, prev, next, mainTopic } = Route.useLoaderData() as {
+  const {
+    post,
+    related,
+    prev,
+    next,
+    assignedSpaces,
+    assignedTopics,
+    assignedSeries,
+  } = Route.useLoaderData() as {
     post: Post;
     related: Post[];
     prev?: { slug: string; title: string };
     next?: { slug: string; title: string };
-    mainTopic: Topic | null;
+    assignedSpaces: Space[];
+    assignedTopics: Topic[];
+    assignedSeries: Series[];
   };
 
   return (
@@ -111,16 +141,41 @@ function PostPage() {
                   {post.format} · {post.place}
                 </span>
 
-                {mainTopic && (
+                {assignedSpaces.map((space) => (
                   <Link
+                    key={`space-${space.slug}`}
                     to="/topics/$slug"
-                    params={{ slug: mainTopic.slug }}
+                    params={{ slug: space.slug }}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#3D7A5A]/12 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#26543C] transition-colors hover:bg-[#3D7A5A]/22"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
-                    <span>{mainTopic.name}</span>
+                    <span>{space.name}</span>
                   </Link>
-                )}
+                ))}
+
+                {assignedTopics.map((topic) => (
+                  <Link
+                    key={`topic-${topic.slug}`}
+                    to="/topics/$slug/$topicSlug"
+                    params={{ slug: topic.spaceSlug ?? "", topicSlug: topic.slug }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#D49B27]/15 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#7A5408] transition-colors hover:bg-[#D49B27]/30"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#D49B27]" />
+                    <span>{topic.name}</span>
+                  </Link>
+                ))}
+
+                {assignedSeries.map((item) => (
+                  <Link
+                    key={`series-${item.slug}`}
+                    to="/series/$slug"
+                    params={{ slug: item.slug }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#7A659B]/12 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#665181] transition-colors hover:bg-[#7A659B]/22"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#7A659B]" />
+                    <span>{item.name}</span>
+                  </Link>
+                ))}
               </div>
 
               <h1 className="mt-5 text-balance font-display text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">

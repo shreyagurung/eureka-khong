@@ -72,7 +72,7 @@ function HomePage() {
   };
 
   const featured = posts.filter((p) => p.featured);
-  const heroPost = featured[0] ?? posts[0];
+  const heroPost = featured[0];
   const otherFeatured = featured.slice(1, 4);
 
   // Exclude heroPost from latest so the same cover image isn't repeated
@@ -89,22 +89,28 @@ function HomePage() {
       <SiteNav />
 
       <main>
+        {/* FIRST SCREEN — Intro content occupies one viewport below navigation */}
+        <section className="flex min-h-[calc(100svh-5rem)] flex-col justify-between">
         {/* HERO — Warm, expressive, zero rigid lines */}
         <header className="mx-auto max-w-7xl px-6 pb-14 pt-14 md:pb-20 md:pt-20">
           <div className="grid grid-cols-1 items-end gap-10 md:grid-cols-12 md:gap-10">
             <div className="animate-reveal md:col-span-8">
               <div className="mb-6 inline-flex items-center gap-2.5 rounded-full bg-[#D49B27]/15 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-[#7A5408]">
                 <span className="h-2 w-2 rounded-full bg-[#D97736]" />
-                Field Notes · Ecology, Craft & Living Systems
+                Thoughts, Places & Spaces
               </div>
 
-              <h1 className="max-w-4xl font-display text-4xl leading-[1.06] tracking-tight md:text-6xl lg:text-7xl">
-                Socio-ecological design for{" "}
-                <span className="font-normal italic text-[#C2592B]">
-                  regenerative
-                </span>{" "}
-                living.
-              </h1>
+
+<h1 className="max-w-4xl font-display text-4xl leading-[1.06] tracking-tight md:text-6xl lg:text-7xl">
+  Socio-ecological
+  <br className="hidden md:block" />
+  design for{" "}
+  <span className="font-normal italic text-[#C2592B]">
+    regenerative
+  </span>{" "}
+  <br className="hidden md:block" />
+  living.
+</h1>
             </div>
 
             <div className="flex flex-col justify-between md:col-span-4">
@@ -204,7 +210,7 @@ function HomePage() {
         )}
 
         {/* SLOW DOWN / EDITORIAL BREATHING SPACE */}
-        <section className="mx-auto max-w-4xl px-6 pb-24 text-center md:pb-32">
+        <section className="mx-auto max-w-4xl px-6 pb-12 text-center md:pb-16">
           <div className="inline-flex items-center gap-2 text-[#D97736]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#3D7A5A]" />
             <span className="h-2 w-2 rounded-full bg-[#D49B27]" />
@@ -214,6 +220,7 @@ function HomePage() {
             “To notice a place deeply is the beginning of caring for how we
             live within it.”
           </p>
+        </section>
         </section>
 
         {/* ALSO FEATURED */}
@@ -508,7 +515,8 @@ function FeaturedVideos() {
   ];
 
   return (
-    <section className="mx-auto max-w-7xl px-6 pb-24 md:pb-32">
+
+<section className="mx-auto max-w-7xl px-6 pt-40 pb-24 md:pt-56 md:pb-32">
       <SectionHead
         title="On video"
         sub="Conversations, talks and moving images"

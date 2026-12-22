@@ -1,3 +1,4 @@
+
 export type Json =
   | string
   | number
@@ -7,29 +8,15 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
       places: {
-        Row: {
-          created_at: string
-          name: string
-          slug: string
-        }
-        Insert: {
-          created_at?: string
-          name: string
-          slug: string
-        }
-        Update: {
-          created_at?: string
-          name?: string
-          slug?: string
-        }
+        Row: { created_at: string; name: string; slug: string }
+        Insert: { created_at?: string; name: string; slug: string }
+        Update: { created_at?: string; name?: string; slug?: string }
         Relationships: []
       }
       posts: {
@@ -42,12 +29,15 @@ export type Database = {
           featured: boolean
           format: string
           place: string | null
+          primary_space: string | null
           published_at: string | null
           reading_time: number
           related: string[]
           slug: string
+          spaces: string[]
           status: string
           tags: string[]
+          thumbnail: Json | null
           title: string
           topic: string | null
           topics: string[]
@@ -62,12 +52,15 @@ export type Database = {
           featured?: boolean
           format?: string
           place?: string | null
+          primary_space?: string | null
           published_at?: string | null
           reading_time?: number
           related?: string[]
           slug: string
+          spaces?: string[]
           status?: string
           tags?: string[]
+          thumbnail?: Json | null
           title: string
           topic?: string | null
           topics?: string[]
@@ -82,12 +75,15 @@ export type Database = {
           featured?: boolean
           format?: string
           place?: string | null
+          primary_space?: string | null
           published_at?: string | null
           reading_time?: number
           related?: string[]
           slug?: string
+          spaces?: string[]
           status?: string
           tags?: string[]
+          thumbnail?: Json | null
           title?: string
           topic?: string | null
           topics?: string[]
@@ -95,91 +91,54 @@ export type Database = {
         }
         Relationships: []
       }
+      post_series: {
+        Row: { created_at: string; post_slug: string; series_slug: string; sort_order: number }
+        Insert: { created_at?: string; post_slug: string; series_slug: string; sort_order?: number }
+        Update: { created_at?: string; post_slug?: string; series_slug?: string; sort_order?: number }
+        Relationships: []
+      }
       profiles: {
-        Row: {
-          created_at: string
-          display_name: string | null
-          email: string | null
-          id: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          display_name?: string | null
-          email?: string | null
-          id: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          display_name?: string | null
-          email?: string | null
-          id?: string
-          updated_at?: string
-        }
+        Row: { created_at: string; display_name: string | null; email: string | null; id: string; updated_at: string }
+        Insert: { created_at?: string; display_name?: string | null; email?: string | null; id: string; updated_at?: string }
+        Update: { created_at?: string; display_name?: string | null; email?: string | null; id?: string; updated_at?: string }
+        Relationships: []
+      }
+      series: {
+        Row: { created_at: string; description: string | null; name: string; slug: string; thumbnail: Json | null; updated_at: string }
+        Insert: { created_at?: string; description?: string | null; name: string; slug: string; thumbnail?: Json | null; updated_at?: string }
+        Update: { created_at?: string; description?: string | null; name?: string; slug?: string; thumbnail?: Json | null; updated_at?: string }
+        Relationships: []
+      }
+      spaces: {
+        Row: { cover: string | null; created_at: string; description: string | null; name: string; slug: string; updated_at: string }
+        Insert: { cover?: string | null; created_at?: string; description?: string | null; name: string; slug: string; updated_at?: string }
+        Update: { cover?: string | null; created_at?: string; description?: string | null; name?: string; slug?: string; updated_at?: string }
         Relationships: []
       }
       tags: {
-        Row: {
-          created_at: string
-          name: string
-          slug: string
-        }
-        Insert: {
-          created_at?: string
-          name: string
-          slug: string
-        }
-        Update: {
-          created_at?: string
-          name?: string
-          slug?: string
-        }
+        Row: { created_at: string; name: string; slug: string }
+        Insert: { created_at?: string; name: string; slug: string }
+        Update: { created_at?: string; name?: string; slug?: string }
         Relationships: []
       }
       topics: {
-        Row: {
-          cover: string | null
-          created_at: string
-          description: string | null
-          name: string
-          slug: string
-          updated_at: string
-        }
-        Insert: {
-          cover?: string | null
-          created_at?: string
-          description?: string | null
-          name: string
-          slug: string
-          updated_at?: string
-        }
-        Update: {
-          cover?: string | null
-          created_at?: string
-          description?: string | null
-          name?: string
-          slug?: string
-          updated_at?: string
-        }
-        Relationships: []
+        Row: { cover: string | null; created_at: string; description: string | null; name: string; slug: string; space_slug: string; updated_at: string }
+        Insert: { cover?: string | null; created_at?: string; description?: string | null; name: string; slug: string; space_slug: string; updated_at?: string }
+        Update: { cover?: string | null; created_at?: string; description?: string | null; name?: string; slug?: string; space_slug?: string; updated_at?: string }
+        Relationships: [
+          {
+            foreignKeyName: "topics_space_slug_fkey"
+            columns: ["space_slug"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       user_roles: {
-        Row: {
-          created_at: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
-        }
+        Row: { created_at: string; role: Database["public"]["Enums"]["app_role"]; user_id: string }
+        Insert: { created_at?: string; role: Database["public"]["Enums"]["app_role"]; user_id: string }
+        Update: { created_at?: string; role?: Database["public"]["Enums"]["app_role"]; user_id?: string }
         Relationships: []
       }
     }
@@ -281,6 +240,7 @@ export type TablesUpdate<
       : never
     : never
 
+
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
@@ -297,6 +257,7 @@ export type Enums<
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
+
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
