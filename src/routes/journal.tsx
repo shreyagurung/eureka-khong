@@ -7,7 +7,6 @@ import {
   fetchPublishedPosts,
   fetchTopics,
   allPlacesFrom,
-  allTagsFrom,
   allFormatsFrom,
   allYearsFrom,
 } from "@/lib/cms/queries";
@@ -27,7 +26,7 @@ export const Route = createFileRoute("/journal")({
       {
         name: "description",
         content:
-          "Every entry in the journal. Explore by space, format, place, tag, or year.",
+          "Every entry in the journal. Explore by space, place, series, format, or year.",
       },
       { property: "og:title", content: "Journal — Eureka Khong" },
       { property: "og:description", content: "Every entry in the journal." },
@@ -38,9 +37,9 @@ export const Route = createFileRoute("/journal")({
 
 type Filter = {
   topic?: string;
-  format?: string;
   place?: string;
-  tag?: string;
+  series?: string;
+  format?: string;
   year?: number;
 };
 
@@ -49,6 +48,7 @@ function JournalPage() {
     posts: Post[];
     topics: Topic[];
   };
+
   const [filter, setFilter] = useState<Filter>({});
   const [query, setQuery] = useState("");
 
@@ -60,12 +60,17 @@ function JournalPage() {
         if (
           filter.topic &&
           p.topic !== filter.topic &&
-          !p.topics.includes(filter.topic)
+          !(p.topics ?? []).includes(filter.topic)
         )
           return false;
-        if (filter.format && p.format !== filter.format) return false;
+
         if (filter.place && p.place !== filter.place) return false;
-        if (filter.tag && !p.tags.includes(filter.tag)) return false;
+
+        if (filter.series && !(p.series ?? []).includes(filter.series))
+          return false;
+
+        if (filter.format && p.format !== filter.format) return false;
+
         if (filter.year && new Date(p.date).getFullYear() !== filter.year)
           return false;
 
@@ -75,13 +80,16 @@ function JournalPage() {
             p.excerpt,
             p.place,
             p.format,
-            ...p.tags,
+            ...(p.tags ?? []),
             ...(p.topics ?? []),
+            ...(p.series ?? []),
           ]
             .join(" ")
             .toLowerCase();
+
           if (!searchable.includes(q)) return false;
         }
+
         return true;
       })
       .sort((a, b) => +new Date(b.date) - +new Date(a.date));
@@ -89,12 +97,18 @@ function JournalPage() {
 
   const formats = useMemo(() => allFormatsFrom(posts), [posts]);
   const places = useMemo(() => allPlacesFrom(posts), [posts]);
-  const tags = useMemo(() => allTagsFrom(posts), [posts]);
+
+  const series = useMemo(
+    () => [...new Set(posts.flatMap((p) => p.series ?? []))].sort(),
+    [posts]
+  );
+
   const years = useMemo(() => allYearsFrom(posts), [posts]);
 
   const activeCount =
-    Object.values(filter).filter((value) => value !== undefined && value !== "")
-      .length + (query.trim() ? 1 : 0);
+    Object.values(filter).filter(
+      (value) => value !== undefined && value !== ""
+    ).length + (query.trim() ? 1 : 0);
 
   const clearFilters = () => {
     setFilter({});
@@ -113,15 +127,20 @@ function JournalPage() {
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C2592B]" />
                 Journal · Index
               </span>
+
               <h1 className="mt-5 font-display text-4xl leading-[1.05] tracking-tight text-ink sm:text-5xl md:text-6xl">
                 The complete{" "}
-                <span className="font-normal italic text-[#C2592B]">index.</span>
+                <span className="font-normal italic text-[#C2592B]">
+                  index.
+                </span>
               </h1>
+
               <p className="mt-4 max-w-xl text-base font-light leading-relaxed text-ink/80 md:text-lg">
-                Browse all entries, or narrow things down by space, format,
-                place, tag, or year.
+                Browse all entries, or narrow things down by space, place,
+                series, format, or year.
               </p>
             </div>
+
             <div className="inline-flex w-fit items-center gap-2 rounded-full bg-paper px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft shadow-2xs">
               <span className="h-2 w-2 rounded-full bg-[#3D7A5A]" />
               <span>{posts.length} entries</span>
@@ -129,6 +148,7 @@ function JournalPage() {
           </div>
         </header>
 
+        {/* Search and filters */}
         <section
           aria-label="Journal search and filters"
           className="mb-10 rounded-3xl border border-ink/10 bg-white/45 p-5 shadow-2xs sm:p-6"
@@ -140,19 +160,28 @@ function JournalPage() {
             >
               Find an entry
             </label>
+
             <div className="relative">
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-mute">
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-4 w-4" stroke="currentColor" strokeWidth="1.8">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-4 w-4"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
                   <circle cx="10.8" cy="10.8" r="6.8" />
                   <path d="m16 16 4.2 4.2" />
                 </svg>
               </span>
+
               <input
                 id="journal-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search titles, descriptions, places, or tags..."
+                placeholder="Search titles, descriptions, places, or series..."
                 className="w-full rounded-full border border-ink/10 bg-paper py-3 pl-11 pr-4 font-sans text-sm text-ink placeholder:text-ink-mute focus:border-[#C2592B]/50 focus:outline-none focus:ring-2 focus:ring-[#C2592B]/15"
               />
             </div>
@@ -162,43 +191,165 @@ function JournalPage() {
             <span className="font-mono text-[10px] uppercase tracking-widest text-ink-mute">
               Narrow your search
             </span>
+
             {activeCount > 0 && (
-              <button type="button" onClick={clearFilters} className="text-xs text-[#C2592B] underline-offset-4 hover:underline">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="text-xs text-[#C2592B] underline-offset-4 hover:underline"
+              >
                 Clear all filters ({activeCount})
               </button>
             )}
           </div>
 
+          {/* Filters: Space, Place, Series, Format, Year */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <SelectFilter label="Space" value={filter.topic ?? ""} options={topics.map((t) => ({ value: t.slug, label: t.name }))} onChange={(v) => setFilter((f) => ({ ...f, topic: v || undefined }))} />
-            <SelectFilter label="Format" value={filter.format ?? ""} options={formats.map((v) => ({ value: v, label: v }))} onChange={(v) => setFilter((f) => ({ ...f, format: v || undefined }))} />
-            <SelectFilter label="Place" value={filter.place ?? ""} options={places.map((v) => ({ value: v, label: v }))} onChange={(v) => setFilter((f) => ({ ...f, place: v || undefined }))} />
-            <SelectFilter label="Tag" value={filter.tag ?? ""} options={tags.map((v) => ({ value: v, label: v }))} onChange={(v) => setFilter((f) => ({ ...f, tag: v || undefined }))} />
-            <SelectFilter label="Year" value={filter.year ? String(filter.year) : ""} options={years.map((y) => ({ value: String(y), label: String(y) }))} onChange={(v) => setFilter((f) => ({ ...f, year: v ? Number(v) : undefined }))} />
+            <SelectFilter
+              label="Space"
+              value={filter.topic ?? ""}
+              options={topics.map((t) => ({
+                value: t.slug,
+                label: t.name,
+              }))}
+              onChange={(v) =>
+                setFilter((f) => ({ ...f, topic: v || undefined }))
+              }
+            />
+
+            <SelectFilter
+              label="Place"
+              value={filter.place ?? ""}
+              options={places.map((v) => ({
+                value: v,
+                label: v,
+              }))}
+              onChange={(v) =>
+                setFilter((f) => ({ ...f, place: v || undefined }))
+              }
+            />
+
+            <SelectFilter
+              label="Series"
+              value={filter.series ?? ""}
+              options={series.map((v) => ({
+                value: v,
+                label: v,
+              }))}
+              onChange={(v) =>
+                setFilter((f) => ({ ...f, series: v || undefined }))
+              }
+            />
+
+            <SelectFilter
+              label="Format"
+              value={filter.format ?? ""}
+              options={formats.map((v) => ({
+                value: v,
+                label: v,
+              }))}
+              onChange={(v) =>
+                setFilter((f) => ({ ...f, format: v || undefined }))
+              }
+            />
+
+            <SelectFilter
+              label="Year"
+              value={filter.year ? String(filter.year) : ""}
+              options={years.map((y) => ({
+                value: String(y),
+                label: String(y),
+              }))}
+              onChange={(v) =>
+                setFilter((f) => ({
+                  ...f,
+                  year: v ? Number(v) : undefined,
+                }))
+              }
+            />
           </div>
 
+          {/* Active filters */}
           {activeCount > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-4">
-              <span className="mr-1 font-mono text-[9px] uppercase tracking-widest text-ink-mute">Active</span>
-              {query.trim() && <ActiveFilter label={`Search: ${query.trim()}`} onRemove={() => setQuery("")} />}
-              {filter.topic && <ActiveFilter label={`Space: ${topics.find((t) => t.slug === filter.topic)?.name ?? filter.topic}`} onRemove={() => setFilter((f) => ({ ...f, topic: undefined }))} />}
-              {filter.format && <ActiveFilter label={`Format: ${filter.format}`} onRemove={() => setFilter((f) => ({ ...f, format: undefined }))} />}
-              {filter.place && <ActiveFilter label={`Place: ${filter.place}`} onRemove={() => setFilter((f) => ({ ...f, place: undefined }))} />}
-              {filter.tag && <ActiveFilter label={`Tag: ${filter.tag}`} onRemove={() => setFilter((f) => ({ ...f, tag: undefined }))} />}
-              {filter.year && <ActiveFilter label={`Year: ${filter.year}`} onRemove={() => setFilter((f) => ({ ...f, year: undefined }))} />}
+              <span className="mr-1 font-mono text-[9px] uppercase tracking-widest text-ink-mute">
+                Active
+              </span>
+
+              {query.trim() && (
+                <ActiveFilter
+                  label={`Search: ${query.trim()}`}
+                  onRemove={() => setQuery("")}
+                />
+              )}
+
+              {filter.topic && (
+                <ActiveFilter
+                  label={`Space: ${
+                    topics.find((t) => t.slug === filter.topic)?.name ??
+                    filter.topic
+                  }`}
+                  onRemove={() =>
+                    setFilter((f) => ({ ...f, topic: undefined }))
+                  }
+                />
+              )}
+
+              {filter.place && (
+                <ActiveFilter
+                  label={`Place: ${filter.place}`}
+                  onRemove={() =>
+                    setFilter((f) => ({ ...f, place: undefined }))
+                  }
+                />
+              )}
+
+              {filter.series && (
+                <ActiveFilter
+                  label={`Series: ${filter.series}`}
+                  onRemove={() =>
+                    setFilter((f) => ({ ...f, series: undefined }))
+                  }
+                />
+              )}
+
+              {filter.format && (
+                <ActiveFilter
+                  label={`Format: ${filter.format}`}
+                  onRemove={() =>
+                    setFilter((f) => ({ ...f, format: undefined }))
+                  }
+                />
+              )}
+
+              {filter.year && (
+                <ActiveFilter
+                  label={`Year: ${filter.year}`}
+                  onRemove={() =>
+                    setFilter((f) => ({ ...f, year: undefined }))
+                  }
+                />
+              )}
             </div>
           )}
         </section>
 
+        {/* Entries */}
         <section>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 px-1">
             <div>
               <div className="mb-2 flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#C2592B]" />
-                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-mute">The archive</span>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-mute">
+                  The archive
+                </span>
               </div>
-              <h2 className="font-display text-2xl text-ink md:text-3xl">All entries</h2>
+
+              <h2 className="font-display text-2xl text-ink md:text-3xl">
+                All entries
+              </h2>
             </div>
+
             <span className="rounded-full bg-ink/[0.05] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
               Showing {filtered.length} of {posts.length}
             </span>
@@ -206,16 +357,29 @@ function JournalPage() {
 
           {filtered.length === 0 ? (
             <div className="rounded-3xl bg-ink/[0.03] px-6 py-16 text-center">
-              <p className="font-display text-xl italic text-ink-soft">No entries match those filters.</p>
-              <p className="mt-2 text-sm text-ink-mute">Try changing a filter or clearing your search.</p>
-              <button type="button" onClick={clearFilters} className="mt-5 rounded-full bg-[#C2592B] px-5 py-2.5 font-mono text-[10px] uppercase tracking-wider text-paper transition-colors hover:bg-ink">
+              <p className="font-display text-xl italic text-ink-soft">
+                No entries match those filters.
+              </p>
+
+              <p className="mt-2 text-sm text-ink-mute">
+                Try changing a filter or clearing your search.
+              </p>
+
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-5 rounded-full bg-[#C2592B] px-5 py-2.5 font-mono text-[10px] uppercase tracking-wider text-paper transition-colors hover:bg-ink"
+              >
                 Clear filters
               </button>
             </div>
           ) : (
             <div className="space-y-1">
               {filtered.map((post, index) => (
-                <div key={post.slug} className="rounded-2xl px-3 transition-colors duration-200 hover:bg-[#D49B27]/12">
+                <div
+                  key={post.slug}
+                  className="rounded-2xl px-3 transition-colors duration-200 hover:bg-[#D49B27]/12"
+                >
                   <PostListItem post={post} index={index} />
                 </div>
               ))}
@@ -223,28 +387,50 @@ function JournalPage() {
           )}
         </section>
 
+        {/* Browse by year */}
         <section className="mt-14 rounded-3xl bg-[#EFE9DF]/75 p-7 sm:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#D49B27]" />
-              <h3 className="font-display text-xl text-ink">Browse by year</h3>
+              <h3 className="font-display text-xl text-ink">
+                Browse by year
+              </h3>
             </div>
+
             {filter.year && (
-              <button type="button" onClick={() => setFilter((f) => ({ ...f, year: undefined }))} className="text-xs text-[#C2592B] underline-offset-4 hover:underline">
+              <button
+                type="button"
+                onClick={() =>
+                  setFilter((f) => ({ ...f, year: undefined }))
+                }
+                className="text-xs text-[#C2592B] underline-offset-4 hover:underline"
+              >
                 Show all years
               </button>
             )}
           </div>
+
           <div className="flex flex-wrap gap-2.5">
             {years.map((year) => {
               const selected = filter.year === year;
+
               return (
                 <button
                   key={year}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => setFilter((f) => ({ ...f, year: f.year === year ? undefined : year }))}
-                  className={"rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-widest transition-all " + (selected ? "bg-ink text-paper shadow-2xs" : "bg-paper text-ink-soft shadow-2xs hover:-translate-y-0.5 hover:text-ink")}
+                  onClick={() =>
+                    setFilter((f) => ({
+                      ...f,
+                      year: f.year === year ? undefined : year,
+                    }))
+                  }
+                  className={
+                    "rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-widest transition-all " +
+                    (selected
+                      ? "bg-ink text-paper shadow-2xs"
+                      : "bg-paper text-ink-soft shadow-2xs hover:-translate-y-0.5 hover:text-ink")
+                  }
                 >
                   {year}
                 </button>
@@ -253,6 +439,7 @@ function JournalPage() {
           </div>
         </section>
       </main>
+
       <SiteFooter />
     </div>
   );
@@ -271,7 +458,10 @@ function SelectFilter({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-widest text-ink-mute">{label}</span>
+      <span className="mb-1.5 block font-mono text-[9px] uppercase tracking-widest text-ink-mute">
+        {label}
+      </span>
+
       <span className="relative block">
         <select
           value={value}
@@ -279,9 +469,22 @@ function SelectFilter({
           className="w-full appearance-none rounded-xl border border-ink/10 bg-paper px-3.5 py-3 pr-9 font-sans text-sm text-ink outline-none transition-colors focus:border-[#C2592B]/50 focus:ring-2 focus:ring-[#C2592B]/15"
         >
           <option value="">All {label.toLowerCase()}s</option>
-          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-mute" stroke="currentColor" strokeWidth="1.6">
+
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-mute"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
           <path d="m5 7.5 5 5 5-5" />
         </svg>
       </span>
@@ -289,7 +492,13 @@ function SelectFilter({
   );
 }
 
-function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
+function ActiveFilter({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
   return (
     <button
       type="button"
@@ -298,7 +507,9 @@ function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void
       className="inline-flex items-center gap-2 rounded-full bg-[#C2592B]/10 px-3 py-1.5 text-xs text-[#9E4524] transition-colors hover:bg-[#C2592B]/20"
     >
       <span>{label}</span>
-      <span aria-hidden="true" className="text-sm leading-none">×</span>
+      <span aria-hidden="true" className="text-sm leading-none">
+        ×
+      </span>
     </button>
   );
 }
